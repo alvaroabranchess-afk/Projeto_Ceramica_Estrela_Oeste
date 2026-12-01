@@ -1,6 +1,6 @@
 # Cerâmica Estrela do Oeste
 
-App de gestão da cerâmica, para duas pessoas. Já estão prontas a Etapa 1 (login, menu, lembretes e avisos no celular), a Etapa 2 (despesas, vendas, vendas a prazo e entregas) e a Etapa 3 (funcionários). Os planos estão na pasta [docs](docs).
+App de gestão da cerâmica, para duas pessoas. Já estão prontas a Etapa 1 (login, menu, lembretes e avisos no celular), a Etapa 2 (despesas, vendas, vendas a prazo e entregas), a Etapa 3 (funcionários) e a Etapa 4 (gráficos). Os planos estão na pasta [docs](docs).
 
 ## Abrir no computador
 

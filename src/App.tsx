@@ -5,11 +5,11 @@ import { Confirmacao } from './componentes/Confirmacao.tsx';
 import { Aviso } from './componentes/Formulario.tsx';
 import { Menu, type Pagina } from './componentes/Menu.tsx';
 import { Contas } from './telas/Contas.tsx';
-import { EmBreve } from './telas/EmBreve.tsx';
 import { Entrada } from './telas/Entrada.tsx';
 import { Funcionarios } from './telas/Funcionarios.tsx';
 import { Lembretes } from './telas/Lembretes.tsx';
 import { MinhaConta } from './telas/MinhaConta.tsx';
+import { Resultados } from './telas/Resultados.tsx';
 
 const lerConvite = () => (location.pathname === '/ativar' ? location.hash.slice(1) : null);
 
@@ -85,7 +85,7 @@ export default function App() {
         {pagina === 'lembretes'
           ? <Lembretes foco={foco} aoAbrirFoco={limparFoco} avisar={setTexto} />
           : pagina === 'contas' ? <Contas avisar={setTexto} aoAbrirEquipe={() => { setPagina('equipe'); window.scrollTo(0, 0); }} />
-            : pagina === 'equipe' ? <Funcionarios avisar={setTexto} /> : <EmBreve pagina={pagina} />}
+            : pagina === 'equipe' ? <Funcionarios avisar={setTexto} /> : <Resultados />}
       </main>
       {contaAberta && <MinhaConta aoFechar={() => setContaAberta(false)} avisar={setTexto}
         aoSair={() => { setContaAberta(false); setEntrou(false); }} />}

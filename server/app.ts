@@ -3,6 +3,7 @@ import * as acesso from './acesso.ts';
 import * as avisos from './avisos.ts';
 import * as contas from './contas.ts';
 import * as equipe from './funcionarios.ts';
+import * as resultados from './resultados.ts';
 import * as lembretes from './lembretes.ts';
 import { Erro } from './erro.ts';
 
@@ -147,6 +148,9 @@ export function criarApp(deps: Deps) {
   };
   for (const [nome, acao] of Object.entries(acoes))
     api.post(`/funcionarios/:id/${nome}`, fechada((q, _s, u) => acao(banco, u, id(q), corpo(q), agora())));
+
+  api.get('/resultados/semana', fechada((q) => resultados.verSemana(banco, q.query, agora())));
+  api.get('/resultados/meses', fechada((q) => resultados.verMeses(banco, q.query, agora())));
 
   api.get('/avisos/chave', fechada(async () => ({ chave: deps.chavePublica })));
   api.post('/avisos/ativar', fechada((q, _s, u) => avisos.ativarAvisos(banco, u, corpo(q), agora())));

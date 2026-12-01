@@ -4,6 +4,7 @@ import { prepararServico, verAvisos } from './avisos.ts';
 import { Confirmacao } from './componentes/Confirmacao.tsx';
 import { Aviso } from './componentes/Formulario.tsx';
 import { Menu, type Pagina } from './componentes/Menu.tsx';
+import { Contas } from './telas/Contas.tsx';
 import { EmBreve } from './telas/EmBreve.tsx';
 import { Entrada } from './telas/Entrada.tsx';
 import { Lembretes } from './telas/Lembretes.tsx';
@@ -82,7 +83,7 @@ export default function App() {
       <main className="mx-auto max-w-6xl px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-8">
         {pagina === 'lembretes'
           ? <Lembretes foco={foco} aoAbrirFoco={limparFoco} avisar={setTexto} />
-          : <EmBreve pagina={pagina} />}
+          : pagina === 'contas' ? <Contas avisar={setTexto} /> : <EmBreve pagina={pagina} />}
       </main>
       {contaAberta && <MinhaConta aoFechar={() => setContaAberta(false)} avisar={setTexto}
         aoSair={() => { setContaAberta(false); setEntrou(false); }} />}

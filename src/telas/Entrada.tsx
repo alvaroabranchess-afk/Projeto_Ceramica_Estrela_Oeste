@@ -57,6 +57,7 @@ export function Entrada({ convite, aoEntrar, aoSairDoConvite }: { convite: strin
   const [escolha, setEscolha] = useState<Exclude<Modo, 'ativar'>>('entrar');
   const [cadastro, setCadastro] = useState<Cadastro | null>(null);
   const [semConexao, setSemConexao] = useState('');
+  const [conferido, setConferido] = useState(false);
   const [codigo, setCodigo] = useState('');
   const { enviando, enviar, erroDe, erroGeral, setErro } = useEnvio();
   const modo: Modo = convite !== null ? 'ativar' : escolha;
@@ -73,10 +74,14 @@ export function Entrada({ convite, aoEntrar, aoSairDoConvite }: { convite: strin
       if (r.cadastro === 'fechado' || r.cadastro === 'link') setEscolha((m) => (m === 'cadastrar' ? 'entrar' : m));
     } catch (e) {
       setSemConexao(mensagem(e));
+    } finally {
+      setConferido(true);
     }
   }, []);
   useEffect(() => { conferir(); }, [conferir]);
 
+  // O formulário só aparece quando a tela certa é conhecida. Assim, ele não muda enquanto a pessoa digita.
+  if (!conferido && modo !== 'ativar') return <Moldura titulo="Carregando...">{null}</Moldura>;
   if (codigo) return <Moldura titulo="Guarde seu código"><CodigoRecuperacao codigo={codigo} aoContinuar={aoEntrar} /></Moldura>;
 
   function aoEnviar(e: FormEvent<HTMLFormElement>) {

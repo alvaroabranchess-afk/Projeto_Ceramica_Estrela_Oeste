@@ -33,3 +33,11 @@ Base: `Projeto-App-Ceramica.pdf` (versão 3), páginas 4 a 8, 15, 16 e 18.
 
 ## Verificação
 `npm test`, `npm run lint`, `npm run build` e teste manual no navegador (computador e tamanho de celular). O aviso em celular real precisa de endereço HTTPS, por isso fica para depois da hospedagem.
+
+## Mudança pedida na revisão (01/12/2026)
+- O formulário de lembretes não tem mais a opção "Compromisso".
+- Logo abaixo, o card "Compromissos: viagens da semana" mostra as entregas de segunda a domingo, separadas por dia.
+- Cada viagem tem nome do cliente, local de entrega e dia, todos obrigatórios. O que entregar, o horário e "Mais importante" são opcionais. As viagens anotadas antes desses campos continuam salvas. Pode ser marcada como entregue ou cancelada, e tudo fica no histórico.
+- Como nos lembretes, as entregues e canceladas saem da lista e vão para "Ver concluídas e canceladas", que mostra todas as semanas, das mudanças mais recentes para as mais antigas. A contagem da semana continua incluindo as entregues.
+- As viagens abertas de semanas anteriores continuam visíveis. Os compromissos já anotados aparecem no card.
+- Os avisos seguem os mesmos horários, com títulos de entrega.

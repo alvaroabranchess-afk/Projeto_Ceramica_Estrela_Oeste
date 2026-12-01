@@ -33,13 +33,28 @@ export interface Lembrete {
   id: string;
   tipo: 'lembrete' | 'compromisso';
   descricao: string;
+  cliente: string | null;
+  local: string | null;
   data: string | null;
   hora: string | null;
   importante: boolean;
   situacao: 'aberto' | 'concluido' | 'cancelado';
   concluidoEm: string | null;
   versao: number;
+  vendaId: string | null;
+  quantidade: number | null;
+  tipoTijolo: string | null;
 }
+export interface Despesa {
+  id: string; categoria: string; valor: number; data: string; descricao: string; situacao: 'ativa' | 'cancelada'; versao: number;
+}
+export interface Venda {
+  id: string; valor: number; data: string; forma: 'avista' | 'prazo'; cliente: string | null; vencimento: string | null;
+  quantidade: number | null; tipoTijolo: string | null; descricao: string; entrega: string | null; local: string | null;
+  faturamento: string; viagem: 'aberto' | 'concluido' | 'cancelado' | null;
+  situacao: 'ativa' | 'cancelada'; versao: number; recebido: number; falta: number;
+}
+export interface Recebimento { id: string; valor: number; data: string; situacao: 'ativo' | 'cancelado' }
 export type Grupo = 'atrasados' | 'hoje' | 'proximos' | 'semData';
 export interface Lista { hoje: string; grupos: Record<Grupo, Lembrete[]> }
 

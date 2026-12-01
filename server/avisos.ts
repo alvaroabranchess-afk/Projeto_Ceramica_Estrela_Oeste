@@ -1,6 +1,6 @@
 import type { Banco } from './banco.ts';
 import type { Usuario } from './acesso.ts';
-import type { Lembrete } from './lembretes.ts';
+import { resumir, type Lembrete } from './lembretes.ts';
 import { Erro } from './erro.ts';
 import { diaDe, instante, somarDias } from './tempo.ts';
 
@@ -12,6 +12,11 @@ type TipoAviso = 'vespera' | 'dia' | 'atrasado' | 'hora_antes';
 const HORA = '08:00';
 const TITULOS: Record<TipoAviso, string> = {
   vespera: 'É amanhã', dia: 'Vence hoje', atrasado: 'Lembrete atrasado', hora_antes: 'Começa em até 1 hora',
+};
+
+// Os compromissos são as viagens para entregar tijolos.
+const TITULOS_VIAGEM: Record<TipoAviso, string> = {
+  ...TITULOS, vespera: 'Entrega amanhã', dia: 'Entrega hoje', hora_antes: 'Entrega em até 1 hora',
 };
 
 /** Horários da página 8 do PDF. */
@@ -35,7 +40,7 @@ export async function enviarAvisosPendentes({ banco, agora: relogio, enviar }: D
   const agora = relogio();
   const hoje = diaDe(agora);
   const itens = await banco.q<Lembrete & { avisos_desde: Date; importante_desde: Date }>(
-    `select id, tipo, descricao, to_char(data,'YYYY-MM-DD') as data, to_char(hora,'HH24:MI') as hora, importante, versao,
+    `select id, tipo, descricao, cliente, local_entrega as local, to_char(data,'YYYY-MM-DD') as data, to_char(hora,'HH24:MI') as hora, importante, versao,
             avisos_desde, importante_desde
        from lembretes where situacao='aberto' and data between $1::date and $2::date`,
     [somarDias(hoje, -1), somarDias(hoje, 1)],
@@ -66,7 +71,7 @@ export async function enviarAvisosPendentes({ banco, agora: relogio, enviar }: D
         if (!reservado.length) continue;
         const conteudo = ap.esconder
           ? { titulo: 'Cerâmica Estrela do Oeste', corpo: 'Você tem um lembrete.' }
-          : { titulo: (l.importante ? '★ ' : '') + (aviso.tipo === 'dia' && l.tipo === 'compromisso' ? 'É hoje' : TITULOS[aviso.tipo]), corpo: l.descricao };
+          : { titulo: (l.importante ? '★ ' : '') + (l.tipo === 'compromisso' ? TITULOS_VIAGEM : TITULOS)[aviso.tipo], corpo: resumir(l) };
         const resultado = await tentarEnviar(banco, enviar, ap, {
           ...conteudo, url: `/?lembrete=${l.id}`, etiqueta: `${l.id}:${aviso.tipo}:${aviso.quando.getTime()}`,
         });

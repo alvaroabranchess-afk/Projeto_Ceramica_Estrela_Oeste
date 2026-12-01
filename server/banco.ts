@@ -64,6 +64,10 @@ create table if not exists lembretes (
   check (tipo = 'compromisso' or hora is null)
 );
 
+-- Só as viagens usam estes campos. As mais antigas podem estar sem eles.
+alter table lembretes add column if not exists cliente text;
+alter table lembretes add column if not exists local_entrega text;
+
 create table if not exists historico (
   id bigint generated always as identity primary key,
   entidade text not null,
@@ -96,6 +100,64 @@ create table if not exists avisos_enviados (
   tentativas int not null default 1,
   primary key (lembrete_id, inscricao_id, tipo, quando)
 );
+
+-- Etapa 2. Os valores ficam em centavos.
+create table if not exists pedidos (
+  chave uuid primary key,
+  conteudo text not null,
+  item_id uuid,
+  criado_em timestamptz not null default now()
+);
+
+create table if not exists despesas (
+  id uuid primary key default gen_random_uuid(),
+  categoria text not null check (categoria in ('agua', 'energia', 'barro', 'lenha', 'combustivel', 'variaveis')),
+  valor int not null check (valor > 0),
+  data date not null,
+  descricao text not null default '',
+  situacao text not null default 'ativa' check (situacao in ('ativa', 'cancelada')),
+  versao int not null default 1,
+  criado_por uuid not null references usuarios(id),
+  criado_em timestamptz not null,
+  check (categoria <> 'variaveis' or descricao <> '')
+);
+create index if not exists despesas_data on despesas (data);
+
+create table if not exists vendas (
+  id uuid primary key default gen_random_uuid(),
+  valor int not null check (valor > 0),
+  data date not null,
+  forma text not null check (forma in ('avista', 'prazo')),
+  cliente text,
+  vencimento date,
+  quantidade int check (quantidade > 0),
+  tipo_tijolo text,
+  situacao text not null default 'ativa' check (situacao in ('ativa', 'cancelada')),
+  versao int not null default 1,
+  criado_por uuid not null references usuarios(id),
+  criado_em timestamptz not null,
+  check ((forma = 'prazo') = (cliente is not null and vencimento is not null)),
+  check (vencimento >= data)
+);
+alter table vendas add column if not exists descricao text not null default '';
+-- Sem data de entrega, o cliente retira, e o valor conta no dia da venda.
+alter table vendas add column if not exists entrega date check (entrega >= data);
+alter table vendas add column if not exists local_entrega text;
+-- Cada venda tem no máximo uma viagem.
+alter table lembretes add column if not exists venda_id uuid unique references vendas(id);
+create index if not exists vendas_faturamento on vendas (coalesce(entrega, data));
+create index if not exists vendas_data on vendas (data);
+
+create table if not exists recebimentos (
+  id uuid primary key default gen_random_uuid(),
+  venda_id uuid not null references vendas(id),
+  valor int not null check (valor > 0),
+  data date not null,
+  situacao text not null default 'ativo' check (situacao in ('ativo', 'cancelado')),
+  criado_por uuid not null references usuarios(id),
+  criado_em timestamptz not null
+);
+create index if not exists recebimentos_venda on recebimentos (venda_id);
 `;
 
 /** Sem DATABASE_URL, usa o PostgreSQL embutido na pasta informada. */

@@ -39,6 +39,15 @@ function chavesDosAvisos() {
 
 // A porta é reservada antes de abrir o banco, para não haver dois servidores usando os mesmos arquivos.
 const app = express();
+let pronto = false;
+// Até tudo ficar pronto, a página avisa e tenta de novo sozinha.
+app.use((req, res, next) => {
+  if (pronto) return next();
+  res.status(503).set({ 'Cache-Control': 'no-store', 'Retry-After': '1' });
+  const texto = 'O app está iniciando. Aguarde alguns segundos.';
+  if (req.path.startsWith('/api/')) res.json({ erro: texto });
+  else res.send(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="refresh" content="1"><title>Iniciando</title><p>${texto}</p></html>`);
+});
 const servidor = createServer(app);
 await new Promise<void>((ok) => {
   servidor.once('error', (e: NodeJS.ErrnoException) => {
@@ -72,6 +81,7 @@ if (producao) {
 
 // No computador, o primeiro cadastro é feito na própria tela. Na internet, ele exige este link.
 const convite = producao ? await criarConviteInicial(banco, agora()) : null;
+pronto = true;
 console.log(`\nApp da Cerâmica Estrela do Oeste: ${endereco}`);
 if (convite) console.log(`\nPRIMEIRO ACESSO (só funciona uma vez, por 48 horas):\n${endereco}/ativar#${convite}\n`);
 

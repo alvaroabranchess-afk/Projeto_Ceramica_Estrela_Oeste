@@ -95,3 +95,23 @@ export function Copiar({ texto, rotulo }: { texto: string; rotulo: string }) {
     </div>
   );
 }
+
+export function Opcoes({ legenda, escondida = false, opcoes, valor, aoMudar, erro, livre = false }: {
+  legenda: string; escondida?: boolean; opcoes: readonly (readonly [id: string, nome: string])[];
+  valor: string; aoMudar: (v: string) => void; erro?: string; livre?: boolean;
+}) {
+  const id = useId();
+  return (
+    <fieldset className="min-w-0" aria-describedby={erro ? `${id}-e` : undefined}>
+      <legend className={escondida ? 'sr-only' : 'mb-1 font-medium'}>{legenda}</legend>
+      <div className={livre ? 'flex flex-wrap gap-2' : 'grid auto-cols-fr grid-flow-col gap-2'}>
+        {opcoes.map(([v, nome]) => (
+          <label key={v} className={`flex min-h-11 cursor-pointer items-center justify-center rounded-lg border px-3 text-center has-focus-visible:outline-3 has-focus-visible:outline-azul ${valor === v ? 'border-tijolo bg-tijolo-claro font-semibold text-tijolo-escuro' : 'border-[#8794a3] bg-white'}`}>
+            <input type="radio" name={id} className="sr-only" checked={valor === v} onChange={() => aoMudar(v)} />{nome}
+          </label>
+        ))}
+      </div>
+      {erro && <p id={`${id}-e`} className="mt-1 text-sm font-medium text-tijolo-escuro">{erro}</p>}
+    </fieldset>
+  );
+}

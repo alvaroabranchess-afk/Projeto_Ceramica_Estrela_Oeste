@@ -5,7 +5,7 @@ import { calcularAvisos, enviarAvisosPendentes } from '../avisos.ts';
 
 const em = (tipo: any, data: string | null, hora: string | null, importante: boolean) =>
   calcularAvisos({ tipo, data, hora, importante }).map((x) => [x.tipo, x.quando.toISOString()]);
-const base = { tipo: 'lembrete', descricao: 'Pagar os funcionários', data: '2026-11-27', hora: null as string | null, importante: false };
+const base = { tipo: 'lembrete', descricao: 'Pagar os funcionários', data: '2026-11-27', hora: null as string | null, importante: false, cliente: 'João', local: 'Vila Nova' };
 
 test('horários da página 8 do PDF', () => {
   assert.deepEqual(em('lembrete', '2026-11-27', null, false), [['dia', '2026-11-27T11:00:00.000Z'], ['atrasado', '2026-11-28T11:00:00.000Z']]);
@@ -130,5 +130,34 @@ test('recusa endereços desconhecidos e envia teste só ao próprio aparelho', a
     assert.equal((await a.dono.c.post('/api/avisos/teste', { endpoint: inscricao('socio').endpoint })).status, 404);
     assert.equal((await a.dono.c.post('/api/avisos/teste', { endpoint: inscricao('dono').endpoint })).status, 200);
     assert.equal(a.enviados.length, 1);
+  } finally { await a.fechar(); }
+});
+
+test('o aviso da viagem fala em entrega', async () => {
+  const a = await pronto('2026-11-25T15:00:00Z');
+  try {
+    const viagem = (d: object) => a.dono.c.post('/api/lembretes', { ...base, tipo: 'compromisso', descricao: 'Viagem', ...d });
+    await viagem({ importante: true });
+    await a.ir('2026-11-26T11:00:00Z'); assert.equal(a.enviados.at(-1)!.conteudo.titulo, '★ Entrega amanhã');
+    await a.ir('2026-11-27T11:00:00Z'); assert.equal(a.enviados.at(-1)!.conteudo.titulo, '★ Entrega hoje');
+    await viagem({ data: '2026-11-28', hora: '14:00' });
+    await a.ir('2026-11-28T16:00:00Z'); assert.equal(a.enviados.at(-1)!.conteudo.titulo, 'Entrega em até 1 hora');
+    assert.equal(a.enviados.length, 6);
+  } finally { await a.fechar(); }
+});
+
+test('o aviso da viagem mostra cliente e local, menos para quem escondeu o texto', async () => {
+  const a = await pronto('2026-11-25T15:00:00Z');
+  try {
+    await a.socio.c.put('/api/conta/avisos', { esconderTexto: true });
+    const viagem = (d: object) => a.dono.c.post('/api/lembretes', { ...base, tipo: 'compromisso', ...d });
+    await viagem({ descricao: '5 mil tijolos' });
+    await viagem({ descricao: '', cliente: 'Maria', local: 'Centro', data: '2026-11-28' });
+    const ultimo = (n: string) => a.enviados.filter((e) => e.endpoint.endsWith(n)).at(-1)!.conteudo;
+    await a.ir('2026-11-27T11:00:00Z');
+    assert.equal(ultimo('dono').corpo, 'João, Vila Nova: 5 mil tijolos');
+    assert.ok(!/João|Vila Nova|tijolos/.test(JSON.stringify(ultimo('socio'))));
+    await a.ir('2026-11-28T11:00:00Z');
+    assert.equal(ultimo('dono').corpo, 'Maria, Centro');
   } finally { await a.fechar(); }
 });

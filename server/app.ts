@@ -1,6 +1,7 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
 import * as acesso from './acesso.ts';
 import * as avisos from './avisos.ts';
+import * as contas from './contas.ts';
 import * as lembretes from './lembretes.ts';
 import { Erro } from './erro.ts';
 
@@ -111,11 +112,27 @@ export function criarApp(deps: Deps) {
   }));
 
   api.get('/lembretes', fechada((q) =>
-    q.query.situacao === 'encerrados' ? lembretes.listarEncerrados(banco) : lembretes.listar(banco, agora())));
+    q.query.situacao === 'encerrados' ? lembretes.listarEncerrados(banco, q.query.tipo === 'compromisso' ? 'compromisso' : 'lembrete') : lembretes.listar(banco, agora())));
+  api.get('/viagens', fechada((q) => lembretes.listarViagens(banco, q.query, agora())));
+  api.get('/lembretes/:id', fechada((q) => lembretes.ver(banco, String(q.params.id))));
   api.post('/lembretes', fechada(async (q, s, u) => { s.status(201); return lembretes.criar(banco, u, corpo(q), agora()); }));
   api.put('/lembretes/:id', fechada((q, _s, u) => lembretes.editar(banco, u, String(q.params.id), corpo(q), agora())));
   api.post('/lembretes/:id/situacao', fechada((q, _s, u) => lembretes.mudarSituacao(banco, u, String(q.params.id), corpo(q), agora())));
   api.get('/lembretes/:id/historico', fechada((q) => lembretes.verHistorico(banco, String(q.params.id))));
+
+  const id = (q: Request) => String(q.params.id);
+  api.get('/contas', fechada((q) => contas.verPeriodo(banco, q.query, agora())));
+  api.get('/receber', fechada((q) => contas.verReceber(banco, q.query.recebidas === '1', agora())));
+  api.post('/despesas', fechada((q, s, u) => { s.status(201); return contas.criarDespesa(banco, u, corpo(q), agora()); }));
+  api.put('/despesas/:id', fechada((q, _s, u) => contas.editarDespesa(banco, u, id(q), corpo(q), agora())));
+  api.post('/despesas/:id/cancelar', fechada((q, _s, u) => contas.cancelarDespesa(banco, u, id(q), corpo(q), agora())));
+  api.get('/despesas/:id/historico', fechada(async (q) => contas.verHistorico(banco, 'despesa', id(q))));
+  api.post('/vendas', fechada((q, s, u) => { s.status(201); return contas.criarVenda(banco, u, corpo(q), agora()); }));
+  api.get('/vendas/:id', fechada((q) => contas.verVenda(banco, id(q))));
+  api.put('/vendas/:id', fechada((q, _s, u) => contas.editarVenda(banco, u, id(q), corpo(q), agora())));
+  api.post('/vendas/:id/cancelar', fechada((q, _s, u) => contas.cancelarVenda(banco, u, id(q), corpo(q), agora())));
+  api.post('/vendas/:id/recebimentos', fechada((q, s, u) => { s.status(201); return contas.criarRecebimento(banco, u, id(q), corpo(q), agora()); }));
+  api.post('/recebimentos/:id/cancelar', fechada((q, _s, u) => contas.cancelarRecebimento(banco, u, id(q), agora())));
 
   api.get('/avisos/chave', fechada(async () => ({ chave: deps.chavePublica })));
   api.post('/avisos/ativar', fechada((q, _s, u) => avisos.ativarAvisos(banco, u, corpo(q), agora())));

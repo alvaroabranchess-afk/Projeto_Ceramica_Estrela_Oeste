@@ -1,20 +1,29 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# Cerâmica Estrela do Oeste
 
-# Run and deploy your AI Studio app
+App de gestão da cerâmica, para duas pessoas. A Etapa 1 tem login, menu, lembretes e avisos no celular. O plano está em [docs/plano-etapa-1.md](docs/plano-etapa-1.md).
 
-This contains everything you need to run your app locally.
+## Abrir no computador
 
-View your app in AI Studio: https://ai.studio/apps/f38406a5-1e0c-4d5c-9d1a-5fbd776967ec
+É preciso ter o Node.js 22 ou mais recente.
 
-## Run Locally
+1. `npm install`
+2. `npm run dev`
+3. Abra http://localhost:3000.
+4. Na primeira vez, cadastre o usuário do dono na tela que aparece e guarde o código de recuperação.
+5. Para cadastrar a segunda pessoa, clique em **Cadastrar novo usuário** na tela de login. Quem já tem acesso precisa confirmar com a própria senha. Também dá para criar um link em **Minha conta**.
 
-**Prerequisites:**  Node.js
+Para parar o app, aperte `Ctrl + C` no terminal.
 
+## Onde ficam os dados
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+Os dados ficam na pasta `.data/`, só neste computador. Ela não vai para o GitHub. **Se essa pasta for apagada, os dados serão perdidos.** Ainda não há cópia automática. Para fazer uma, pare o app e copie a pasta `.data/` para um lugar seguro e privado.
+
+## Conferir o código
+
+- `npm test`: testa as regras
+- `npm run lint`: procura erros no código
+- `npm run build`: prepara o site para publicar
+
+## Publicar
+
+Fica para depois. O servidor precisa de HTTPS, de um banco PostgreSQL e das configurações do arquivo `.env.example`. Depois de configurar, use `npm run build` e `npm start`. No app publicado, o primeiro cadastro só pode ser feito pelo link **PRIMEIRO ACESSO**, que aparece no registro do servidor. Assim, um desconhecido não consegue se cadastrar antes do dono. O servidor precisa ficar sempre ligado para enviar os avisos, e os avisos em celulares reais só funcionam com HTTPS.

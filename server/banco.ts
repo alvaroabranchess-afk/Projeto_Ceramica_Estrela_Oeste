@@ -1,0 +1,143 @@
+import { mkdirSync } from 'node:fs';
+import { PGlite } from '@electric-sql/pglite';
+import pg from 'pg';
+
+export interface Consulta {
+  q<T = Record<string, unknown>>(sql: string, valores?: unknown[]): Promise<T[]>;
+}
+export interface Banco extends Consulta {
+  /** Executa tudo ou nada. */
+  tx<T>(fn: (c: Consulta) => Promise<T>): Promise<T>;
+  fechar(): Promise<void>;
+}
+
+const TABELAS = `
+create table if not exists usuarios (
+  id uuid primary key default gen_random_uuid(),
+  nome text not null,
+  senha text not null,
+  codigo text not null,
+  -- Só existem as vagas 1 e 2. Quem foi trocado fica sem vaga, e o histórico continua.
+  vaga smallint unique check (vaga in (1, 2)),
+  situacao text not null default 'ativo' check (situacao in ('ativo', 'bloqueado', 'substituido')),
+  esconder_aviso boolean not null default false,
+  criado_em timestamptz not null default now()
+);
+create unique index if not exists usuarios_nome on usuarios (nome) where vaga is not null;
+
+create table if not exists convites (
+  token text primary key,
+  vaga smallint not null check (vaga in (1, 2)),
+  vence_em timestamptz not null,
+  usado_em timestamptz
+);
+
+create table if not exists sessoes (
+  id text primary key,
+  usuario_id uuid not null references usuarios(id),
+  vence_em timestamptz not null
+);
+
+create table if not exists tentativas (
+  chave text primary key,
+  erros int not null,
+  espera_ate timestamptz,
+  atualizado_em timestamptz not null
+);
+
+create table if not exists lembretes (
+  id uuid primary key default gen_random_uuid(),
+  tipo text not null check (tipo in ('lembrete', 'compromisso')),
+  descricao text not null,
+  data date,
+  hora time,
+  importante boolean not null default false,
+  situacao text not null default 'aberto' check (situacao in ('aberto', 'concluido', 'cancelado')),
+  concluido_em timestamptz,
+  criado_por uuid not null references usuarios(id),
+  versao int not null default 1,
+  -- Avisos com horário anterior a estas datas não são enviados.
+  avisos_desde timestamptz not null,
+  importante_desde timestamptz not null,
+  atualizado_em timestamptz not null,
+  check (tipo = 'lembrete' or data is not null),
+  check (tipo = 'compromisso' or hora is null)
+);
+
+create table if not exists historico (
+  id bigint generated always as identity primary key,
+  entidade text not null,
+  entidade_id uuid not null,
+  acao text not null,
+  antes jsonb,
+  depois jsonb,
+  usuario_id uuid not null references usuarios(id),
+  em timestamptz not null
+);
+create index if not exists historico_item on historico (entidade, entidade_id, id desc);
+
+create table if not exists inscricoes (
+  id uuid primary key default gen_random_uuid(),
+  endpoint text not null unique,
+  p256dh text not null,
+  auth text not null,
+  usuario_id uuid not null references usuarios(id),
+  sessao_id text not null,
+  ativa boolean not null default true,
+  desde timestamptz not null
+);
+
+create table if not exists avisos_enviados (
+  lembrete_id uuid not null references lembretes(id),
+  inscricao_id uuid not null references inscricoes(id),
+  tipo text not null,
+  quando timestamptz not null,
+  resultado text not null,
+  tentativas int not null default 1,
+  primary key (lembrete_id, inscricao_id, tipo, quando)
+);
+`;
+
+/** Sem DATABASE_URL, usa o PostgreSQL embutido na pasta informada. */
+export async function abrirBanco(pasta: string, url?: string): Promise<Banco> {
+  if (url) {
+    const grupo = new pg.Pool({ connectionString: url, max: 5 });
+    grupo.on('error', (e) => console.error('Conexão com o banco perdida:', e.message));
+    await grupo.query(TABELAS);
+    return {
+      q: async <T>(sql: string, v: unknown[] = []) => (await grupo.query(sql, v)).rows as T[],
+      async tx(fn) {
+        const con = await grupo.connect();
+        try {
+          await con.query('begin');
+          const r = await fn({ q: async <T>(sql: string, v: unknown[] = []) => (await con.query(sql, v)).rows as T[] });
+          await con.query('commit');
+          return r;
+        } catch (e) {
+          await con.query('rollback');
+          throw e;
+        } finally {
+          con.release();
+        }
+      },
+      fechar: () => grupo.end(),
+    };
+  }
+  if (!pasta.startsWith('memory://')) mkdirSync(pasta, { recursive: true, mode: 0o700 });
+  const local = new PGlite(pasta);
+  await local.exec(TABELAS);
+  return {
+    q: async <T>(sql: string, v: unknown[] = []) => (await local.query<T>(sql, v)).rows,
+    tx: (fn) => local.transaction((t) => fn({ q: async <T>(sql: string, v: unknown[] = []) => (await t.query<T>(sql, v)).rows })) as Promise<any>,
+    fechar: () => local.close(),
+  };
+}
+
+export async function registrar(
+  c: Consulta, entidade: string, id: string, acao: string, usuarioId: string, em: Date, antes: unknown = null, depois: unknown = null,
+) {
+  await c.q(
+    'insert into historico (entidade, entidade_id, acao, antes, depois, usuario_id, em) values ($1,$2,$3,$4::jsonb,$5::jsonb,$6,$7)',
+    [entidade, id, acao, antes && JSON.stringify(antes), depois && JSON.stringify(depois), usuarioId, em.toISOString()],
+  );
+}

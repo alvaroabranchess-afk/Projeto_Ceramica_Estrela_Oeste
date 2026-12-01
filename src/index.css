@@ -1,1 +1,37 @@
 @import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", system-ui, sans-serif;
+  --color-tijolo: #c2512f;
+  --color-tijolo-escuro: #93391f;
+  --color-tijolo-claro: #fbebe5;
+  --color-azul: #1b76b5;
+  --color-azul-escuro: #0f5f99;
+  --color-dourado: #e9a23b;
+  --color-grafite: #1d2733;
+  --color-suave: #586575;
+  --color-linha: #d9dfe6;
+  --color-fundo: #f4f6f8;
+}
+
+@layer base {
+  body { @apply bg-fundo font-sans text-base text-grafite antialiased; }
+  button, [type="checkbox"], select { cursor: pointer; }
+  button:disabled { cursor: default; opacity: .6; }
+  :focus-visible { outline: 3px solid var(--color-azul); outline-offset: 2px; }
+  dialog { margin: auto; }
+  dialog::backdrop { background: rgb(29 39 51 / .55); }
+}
+
+@layer components {
+  .quadro { @apply rounded-xl border border-linha bg-white p-4 sm:p-5; }
+  .entrada { @apply min-h-11 w-full min-w-0 rounded-lg border border-[#8794a3] bg-white px-3 py-2 text-base; }
+  .entrada[aria-invalid="true"] { @apply border-tijolo-escuro; }
+  .botao { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-tijolo px-4 py-2 font-semibold text-white hover:bg-tijolo-escuro; }
+  .botao-claro { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-tijolo-escuro bg-white px-4 py-2 font-semibold text-tijolo-escuro hover:bg-tijolo-claro; }
+  .botao-link { @apply inline-flex min-h-11 items-center font-medium text-azul-escuro underline-offset-4 hover:underline; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}

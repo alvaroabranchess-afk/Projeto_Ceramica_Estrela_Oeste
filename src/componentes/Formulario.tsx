@@ -1,0 +1,97 @@
+import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import { X } from 'lucide-react';
+import { ErroApi, mensagem } from '../api.ts';
+
+type CampoProps = InputHTMLAttributes<HTMLInputElement> & { rotulo: string; erro?: string; ajuda?: string; acao?: ReactNode };
+
+export function Campo({ rotulo, erro, ajuda, acao, ...resto }: CampoProps) {
+  const id = useId();
+  return (
+    <div>
+      <div className="mb-1 flex items-end justify-between gap-3">
+        <label htmlFor={id} className="min-w-0 font-medium">{rotulo}</label>
+        {acao}
+      </div>
+      <input id={id} className="entrada" aria-invalid={!!erro} aria-describedby={erro || ajuda ? `${id}-t` : undefined} {...resto} />
+      {(erro || ajuda) && (
+        <p id={`${id}-t`} className={`mt-1 text-sm ${erro ? 'font-medium text-tijolo-escuro' : 'text-suave'}`}>{erro || ajuda}</p>
+      )}
+    </div>
+  );
+}
+
+export function CampoSenha(props: CampoProps) {
+  const [visivel, setVisivel] = useState(false);
+  return (
+    <Campo {...props} type={visivel ? 'text' : 'password'} maxLength={200} autoCapitalize="none" spellCheck={false}
+      acao={(
+        <button type="button" onClick={() => setVisivel(!visivel)} aria-label={`${visivel ? 'Esconder' : 'Mostrar'}: ${props.rotulo}`}
+          className="-my-2.5 min-h-11 shrink-0 px-1 text-sm font-medium text-azul-escuro">
+          {visivel ? 'Esconder' : 'Mostrar'}
+        </button>
+      )} />
+  );
+}
+
+/** Evita envios repetidos e separa o erro do campo do erro geral. */
+export function useEnvio() {
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState<{ texto: string; campo?: string } | null>(null);
+  const trava = useRef(false);
+  async function enviar(acao: () => Promise<void>) {
+    if (trava.current) return;
+    trava.current = true;
+    setEnviando(true);
+    setErro(null);
+    try {
+      await acao();
+    } catch (e) {
+      setErro({ texto: mensagem(e), campo: e instanceof ErroApi ? e.campo : undefined });
+    } finally {
+      trava.current = false;
+      setEnviando(false);
+    }
+  }
+  return {
+    enviando, enviar, setErro,
+    erroDe: (campo: string) => (erro?.campo === campo ? erro.texto : undefined),
+    erroGeral: (campos: string[]) => (erro && !(erro.campo && campos.includes(erro.campo)) ? erro.texto : undefined),
+  };
+}
+
+export const Aviso = ({ children }: { children?: ReactNode }) =>
+  children ? <p role="alert" className="rounded-lg bg-tijolo-claro px-3 py-2 font-medium text-tijolo-escuro">{children}</p> : null;
+
+export function Dialogo({ titulo, aoFechar, children }: { titulo: string; aoFechar: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const id = useId();
+  useEffect(() => {
+    const d = ref.current!;
+    if (!d.open) d.showModal();
+    return () => d.close();
+  }, []);
+  return (
+    <dialog ref={ref} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); aoFechar(); }}
+      className="max-h-[92dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto overscroll-contain rounded-xl bg-white p-5 text-grafite">
+      <div className="mb-4 flex items-center justify-between gap-4">
+        <h2 id={id} className="text-xl font-bold">{titulo}</h2>
+        <button type="button" onClick={aoFechar} aria-label="Fechar" className="-mr-2 flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-fundo">
+          <X aria-hidden className="size-5" />
+        </button>
+      </div>
+      {children}
+    </dialog>
+  );
+}
+
+export function Copiar({ texto, rotulo }: { texto: string; rotulo: string }) {
+  const [estado, setEstado] = useState('');
+  return (
+    <div>
+      <p className="select-all rounded-lg border border-linha bg-fundo p-3 font-semibold break-all">{texto}</p>
+      <button type="button" className="botao-link" onClick={async () => {
+        try { await navigator.clipboard.writeText(texto); setEstado('Copiado'); } catch { setEstado('Toque no texto acima e copie'); }
+      }}>{estado || rotulo}</button>
+    </div>
+  );
+}

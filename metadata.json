@@ -1,0 +1,7 @@
+{
+  "name": "Cerâmica Estrela do Oeste",
+  "description": "Sistema de gestão operacional, produção cerâmica, controle de fornos, logística de entregas, despesas e equipe.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
+

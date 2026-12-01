@@ -2,6 +2,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import * as acesso from './acesso.ts';
 import * as avisos from './avisos.ts';
 import * as contas from './contas.ts';
+import * as equipe from './funcionarios.ts';
 import * as lembretes from './lembretes.ts';
 import { Erro } from './erro.ts';
 
@@ -133,6 +134,19 @@ export function criarApp(deps: Deps) {
   api.post('/vendas/:id/cancelar', fechada((q, _s, u) => contas.cancelarVenda(banco, u, id(q), corpo(q), agora())));
   api.post('/vendas/:id/recebimentos', fechada((q, s, u) => { s.status(201); return contas.criarRecebimento(banco, u, id(q), corpo(q), agora()); }));
   api.post('/recebimentos/:id/cancelar', fechada((q, _s, u) => contas.cancelarRecebimento(banco, u, id(q), agora())));
+
+  api.get('/funcionarios', fechada(() => equipe.listar(banco, agora())));
+  api.get('/funcionarios/:id', fechada((q) => equipe.ver(banco, id(q), q.query.semana, agora())));
+  api.post('/funcionarios', fechada((q, s, u) => { s.status(201); return equipe.criar(banco, u, corpo(q), agora()); }));
+  api.put('/funcionarios/:id', fechada((q, _s, u) => equipe.editar(banco, u, id(q), corpo(q), agora())));
+  api.post('/funcionarios/:id/movimentos', fechada((q, s, u) => { s.status(201); return equipe.criarMovimento(banco, u, id(q), corpo(q), agora()); }));
+  api.post('/movimentos/:id/cancelar', fechada((q, _s, u) => equipe.cancelarMovimento(banco, u, id(q), agora())));
+  const acoes = {
+    valor: equipe.mudarValor, ajuste: equipe.ajustarSemana, reabrir: equipe.reabrir,
+    fechar: equipe.fechar, inativar: equipe.inativar, reativar: equipe.reativar,
+  };
+  for (const [nome, acao] of Object.entries(acoes))
+    api.post(`/funcionarios/:id/${nome}`, fechada((q, _s, u) => acao(banco, u, id(q), corpo(q), agora())));
 
   api.get('/avisos/chave', fechada(async () => ({ chave: deps.chavePublica })));
   api.post('/avisos/ativar', fechada((q, _s, u) => avisos.ativarAvisos(banco, u, corpo(q), agora())));

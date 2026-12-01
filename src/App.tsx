@@ -7,6 +7,7 @@ import { Menu, type Pagina } from './componentes/Menu.tsx';
 import { Contas } from './telas/Contas.tsx';
 import { EmBreve } from './telas/EmBreve.tsx';
 import { Entrada } from './telas/Entrada.tsx';
+import { Funcionarios } from './telas/Funcionarios.tsx';
 import { Lembretes } from './telas/Lembretes.tsx';
 import { MinhaConta } from './telas/MinhaConta.tsx';
 
@@ -83,7 +84,8 @@ export default function App() {
       <main className="mx-auto max-w-6xl px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-8">
         {pagina === 'lembretes'
           ? <Lembretes foco={foco} aoAbrirFoco={limparFoco} avisar={setTexto} />
-          : pagina === 'contas' ? <Contas avisar={setTexto} /> : <EmBreve pagina={pagina} />}
+          : pagina === 'contas' ? <Contas avisar={setTexto} aoAbrirEquipe={() => { setPagina('equipe'); window.scrollTo(0, 0); }} />
+            : pagina === 'equipe' ? <Funcionarios avisar={setTexto} /> : <EmBreve pagina={pagina} />}
       </main>
       {contaAberta && <MinhaConta aoFechar={() => setContaAberta(false)} avisar={setTexto}
         aoSair={() => { setContaAberta(false); setEntrou(false); }} />}

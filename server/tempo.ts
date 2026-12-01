@@ -32,3 +32,6 @@ export function diaValido(v: unknown): v is string {
 }
 
 export const horaValida = (v: unknown): v is string => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+
+/** Segunda-feira da semana de um dia. */
+export const segundaDe = (dia: string) => somarDias(dia, -((new Date(`${dia}T00:00:00Z`).getUTCDay() + 6) % 7));

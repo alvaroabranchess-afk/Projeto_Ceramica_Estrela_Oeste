@@ -158,6 +158,62 @@ create table if not exists recebimentos (
   criado_em timestamptz not null
 );
 create index if not exists recebimentos_venda on recebimentos (venda_id);
+
+-- Etapa 3. As semanas são identificadas pela segunda-feira.
+create table if not exists funcionarios (
+  id uuid primary key default gen_random_uuid(),
+  nome text not null,
+  funcao text not null default '',
+  telefone text not null default '',
+  entrada date,
+  saida date,
+  situacao text not null default 'ativo' check (situacao in ('ativo', 'inativo')),
+  versao int not null default 1,
+  criado_por uuid not null references usuarios(id),
+  criado_em timestamptz not null,
+  check ((situacao = 'inativo') = (saida is not null))
+);
+
+-- Cada valor vale desta semana em diante, até o próximo.
+create table if not exists valores_semanais (
+  funcionario_id uuid not null references funcionarios(id),
+  inicio date not null check (extract(isodow from inicio) = 1),
+  valor int not null check (valor >= 0),
+  primary key (funcionario_id, inicio)
+);
+
+-- Só existe quando a semana tem um valor próprio ou já foi paga.
+create table if not exists semanas_funcionario (
+  funcionario_id uuid not null references funcionarios(id),
+  inicio date not null check (extract(isodow from inicio) = 1),
+  ajuste int check (ajuste >= 0),
+  paga boolean not null default false,
+  -- Resultado guardado quando a semana foi paga. Mudanças que alterem esse valor são recusadas.
+  resto int,
+  primary key (funcionario_id, inicio),
+  check (paga = (resto is not null))
+);
+
+create table if not exists movimentos (
+  id uuid primary key default gen_random_uuid(),
+  funcionario_id uuid not null references funcionarios(id),
+  tipo text not null check (tipo in ('adiantamento', 'pagamento', 'falta')),
+  valor int check (valor > 0),
+  data date not null,
+  semana date not null check (extract(isodow from semana) = 1),
+  texto text not null default '',
+  situacao text not null default 'ativo' check (situacao in ('ativo', 'cancelado')),
+  criado_por uuid not null references usuarios(id),
+  criado_em timestamptz not null,
+  check ((tipo = 'falta') = (valor is null))
+);
+create index if not exists movimentos_funcionario on movimentos (funcionario_id, data);
+create index if not exists movimentos_data on movimentos (data);
+create unique index if not exists movimentos_falta on movimentos (funcionario_id, data) where tipo = 'falta' and situacao = 'ativo';
+
+create table if not exists lembretes_pagamento (
+  semana date primary key
+);
 `;
 
 /** Sem DATABASE_URL, usa o PostgreSQL embutido na pasta informada. */

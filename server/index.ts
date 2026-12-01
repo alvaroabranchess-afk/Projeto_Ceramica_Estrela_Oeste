@@ -7,6 +7,7 @@ import { abrirBanco } from './banco.ts';
 import { criarApp } from './app.ts';
 import { criarConviteInicial, limparVencidos } from './acesso.ts';
 import { enviarAvisosPendentes } from './avisos.ts';
+import { garantirLembretePagamento } from './funcionarios.ts';
 import { criarEnvio, gerarChaves, type Chaves } from './push.ts';
 
 dotenv.config({ path: ['.env.local', '.env'], quiet: true });
@@ -89,6 +90,7 @@ let ocupado: Promise<void> | null = null;
 const tarefas = async () => {
   try {
     await limparVencidos(banco, agora());
+    await garantirLembretePagamento(banco, agora());
     await enviarAvisosPendentes(deps);
   } catch (e) {
     console.error('Erro nas tarefas automáticas:', (e as Error).message);

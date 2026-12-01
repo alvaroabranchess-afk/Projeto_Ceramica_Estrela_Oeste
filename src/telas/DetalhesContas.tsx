@@ -9,7 +9,7 @@ import { useDados } from '../useDados.ts';
 const data = (d: string | null) => (d ? d.split('-').reverse().join('/') : 'sem data');
 const texto = (v: string | null) => v || 'vazio';
 
-function Cancelar({ pergunta, rotulo, acao }: { pergunta: string; rotulo: string; acao: () => Promise<void> }) {
+export function Cancelar({ pergunta, rotulo, acao }: { pergunta: string; rotulo: string; acao: () => Promise<void> }) {
   const [confirmando, setConfirmando] = useState(false);
   const { enviando, enviar, erroGeral } = useEnvio();
   if (!confirmando) return <button className="botao-claro" onClick={() => setConfirmando(true)}>{rotulo}</button>;

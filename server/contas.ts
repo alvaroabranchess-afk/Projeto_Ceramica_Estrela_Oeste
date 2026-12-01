@@ -1,12 +1,13 @@
 import { registrar, type Banco, type Consulta } from './banco.ts';
 import { Erro } from './erro.ts';
+import { verDespesas } from './funcionarios.ts';
+import { umaVez, UUID } from './pedidos.ts';
 import { diaDe, diaValido } from './tempo.ts';
 import type { Usuario } from './acesso.ts';
 import { cancelarViagemDaVenda, levarParaViagem } from './entregas.ts';
 
 const CATEGORIAS = ['agua', 'energia', 'barro', 'lenha', 'combustivel', 'variaveis'];
 const MAXIMO = 999_999_999; // R$ 9.999.999,99, em centavos
-const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export interface Despesa {
   id: string; categoria: string; valor: number; data: string; descricao: string;
@@ -93,21 +94,6 @@ function validarVenda(d: any, hoje: string) {
   };
 }
 
-/** Faz a anotação uma única vez, mesmo que o aparelho repita o envio. */
-async function umaVez(c: Consulta, chave: unknown, tipo: string, dados: unknown, criar: () => Promise<string>) {
-  if (typeof chave !== 'string' || !UUID.test(chave)) throw new Erro(400, 'Recarregue a página e tente de novo.');
-  const conteudo = JSON.stringify([tipo, dados]);
-  const novo = await c.q('insert into pedidos (chave, conteudo) values ($1,$2) on conflict (chave) do nothing returning 1 as ok', [chave, conteudo]);
-  if (!novo.length) {
-    const [p] = await c.q<{ conteudo: string; item_id: string }>('select conteudo, item_id from pedidos where chave=$1', [chave]);
-    if (p.conteudo !== conteudo) throw new Erro(409, 'Esta anotação já foi salva com outros dados. Confira a lista antes de tentar de novo.');
-    return p.item_id;
-  }
-  const id = await criar();
-  await c.q('update pedidos set item_id=$2 where chave=$1', [chave, id]);
-  return id;
-}
-
 async function travar<T extends { versao: number; situacao: string }>(
   c: Consulta, tabela: 'despesas' | 'vendas', campos: string, id: string, versao?: unknown,
 ) {
@@ -136,10 +122,13 @@ export async function verPeriodo(banco: Banco, q: any, agora: Date) {
         and coalesce(v.entrega, v.data) > $2::date and v.situacao='ativa' order by coalesce(v.entrega, v.data), v.criado_em, v.id`,
     [inicio, fim])).map(comFalta);
   const ativas = vendas.filter((v) => v.situacao === 'ativa');
+  const totalDespesas = somar(despesas.filter((d) => d.situacao === 'ativa').map((d) => d.valor));
+  const funcionarios = await verDespesas(banco, inicio, fim);
+  const totalFuncionarios = somar(funcionarios.map((m) => m.valor));
   return {
     hoje: diaDe(agora),
     despesas, vendas, outras,
-    totalDespesas: somar(despesas.filter((d) => d.situacao === 'ativa').map((d) => d.valor)),
+    funcionarios, totalDespesas, totalFuncionarios, totalGeral: totalDespesas + totalFuncionarios,
     totalVendas: somar(ativas.map((v) => v.valor)),
     totalPrazo: somar(ativas.filter((v) => v.forma === 'prazo').map((v) => v.valor)),
     totalReceber: (await emAberto(banco)).reduce((s, v) => s + v.falta, 0),

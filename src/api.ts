@@ -55,6 +55,31 @@ export interface Venda {
   situacao: 'ativa' | 'cancelada'; versao: number; recebido: number; falta: number;
 }
 export interface Recebimento { id: string; valor: number; data: string; situacao: 'ativo' | 'cancelado' }
+export type TipoMovimento = 'adiantamento' | 'pagamento' | 'falta';
+export interface Funcionario {
+  id: string; nome: string; funcao: string; telefone: string; entrada: string | null; saida: string | null;
+  situacao: 'ativo' | 'inativo'; versao: number;
+}
+export interface ItemEquipe extends Funcionario {
+  valor: number; comecou: boolean; falta: number; paga: boolean; faltas: number; emAberto: number;
+}
+export interface MovimentoEquipe {
+  id: string; tipo: TipoMovimento; valor: number | null; data: string; semana: string; texto: string;
+  situacao: 'ativo' | 'cancelado'; autor: string;
+}
+export interface DadosFuncionario {
+  hoje: string; atual: string;
+  funcionario: Funcionario & { primeira: string };
+  semana: {
+    inicio: string; fim: string; valor: number; saldoAnterior: number; adiantamentos: number; pagamentos: number;
+    falta: number; saldoSeguinte: number; faltas: number; diasDeFalta: string[]; paga: boolean;
+  };
+  abertas: { inicio: string; falta: number }[];
+  valores: { inicio: string; valor: number }[];
+  semanasPagas: string[];
+  movimentos: MovimentoEquipe[];
+  historico: { acao: string; autor: string; em: string; antes: Record<string, any> | null; depois: Record<string, any> | null }[];
+}
 export type Grupo = 'atrasados' | 'hoje' | 'proximos' | 'semData';
 export interface Lista { hoje: string; grupos: Record<Grupo, Lembrete[]> }
 

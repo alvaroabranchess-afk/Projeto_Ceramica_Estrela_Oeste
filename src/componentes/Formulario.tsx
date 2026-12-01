@@ -115,3 +115,20 @@ export function Opcoes({ legenda, escondida = false, opcoes, valor, aoMudar, err
     </fieldset>
   );
 }
+
+/** Começa no dia de hoje e acompanha a virada do dia, a menos que a pessoa escolha outra data. */
+export function CampoData({ hoje, inicial, ...resto }: Omit<CampoProps, 'type' | 'value' | 'defaultValue' | 'onChange' | 'max'> & { hoje: string; inicial?: string }) {
+  const [escolhida, setEscolhida] = useState<string | null>(null);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const form = ref.current?.closest('form');
+    const limpar = () => setEscolhida(null);
+    form?.addEventListener('reset', limpar);
+    return () => form?.removeEventListener('reset', limpar);
+  }, []);
+  return (
+    <div ref={ref}>
+      <Campo {...resto} type="date" max={hoje} value={escolhida ?? inicial ?? hoje} onChange={(e) => setEscolhida(e.target.value)} />
+    </div>
+  );
+}

@@ -6,12 +6,14 @@ import { CATEGORIAS, FormDespesa, FormVenda } from '../componentes/FormulariosCo
 import { reais } from '../dinheiro.ts';
 import { diaDaSemana, hojeEmBrasilia, mesDe, moverPeriodo, nomeDoPeriodo, semanaDe, type Periodo } from '../periodo.ts';
 import { useDados } from '../useDados.ts';
+import { useVirada } from '../useHoje.ts';
 import { DetalhesDespesa, DetalhesVenda } from './DetalhesContas.tsx';
 import { VendasPrazo } from './VendasPrazo.tsx';
 
 interface DadosPeriodo {
   hoje: string; despesas: Despesa[]; vendas: Venda[]; outras: Venda[];
-  totalDespesas: number; totalVendas: number; totalPrazo: number; totalReceber: number;
+  funcionarios: { id: string; nome: string; tipo: 'adiantamento' | 'pagamento'; valor: number; data: string }[];
+  totalDespesas: number; totalFuncionarios: number; totalGeral: number; totalVendas: number; totalPrazo: number; totalReceber: number;
 }
 type Tipo = 'semana' | 'mes' | 'periodo';
 const TIPOS = [['semana', 'Semana'], ['mes', 'Mês'], ['periodo', 'Período']] as const;
@@ -44,7 +46,7 @@ function Item({ texto, valor, cancelado, aoAbrir }: { texto: string; valor: numb
   );
 }
 
-export function Contas({ avisar }: { avisar: (t: string) => void }) {
+export function Contas({ avisar, aoAbrirEquipe }: { avisar: (t: string) => void; aoAbrirEquipe: () => void }) {
   const [tipo, setTipo] = useState<Tipo>('semana');
   const [periodo, setPeriodo] = useState<Periodo>(() => semanaDe(hojeEmBrasilia()));
   const [datas, setDatas] = useState(periodo);
@@ -54,8 +56,13 @@ export function Contas({ avisar }: { avisar: (t: string) => void }) {
   const [venda, setVenda] = useState<string | null>(null);
   const [verPrazo, setVerPrazo] = useState(false);
   const { dados, erro, carregar } = useDados<DadosPeriodo>(`/contas?inicio=${periodo.inicio}&fim=${periodo.fim}`);
+  // Toda segunda-feira, vai para a semana nova. No dia 1º, vai para o mês novo.
+  const hojeAqui = useVirada({
+    semana: (dia) => { if (tipo === 'semana') setPeriodo(semanaDe(dia)); },
+    mes: (dia) => { if (tipo === 'mes') setPeriodo(mesDe(dia)); },
+  });
   // O dia vem do servidor. Antes disso, usa o horário de Brasília deste aparelho.
-  const hoje = dados?.hoje ?? hojeEmBrasilia();
+  const hoje = dados?.hoje ?? hojeAqui;
   const datasErradas = tipo === 'periodo' && !(datas.inicio && datas.fim && datas.inicio <= datas.fim);
 
   function mudarTipo(t: string) {
@@ -121,19 +128,23 @@ export function Contas({ avisar }: { avisar: (t: string) => void }) {
           <section aria-labelledby="t-despesas" className={`quadro min-w-0 border-t-4 border-t-tijolo ${aba === 'despesas' ? '' : 'hidden lg:block'}`}>
             <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4">
               <h2 id="t-despesas" className="text-xl font-bold">Despesas da cerâmica</h2>
-              {dados && !datasErradas && <p className="text-xl font-bold tabular-nums">{reais(dados.totalDespesas)}</p>}
+              {dados && !datasErradas && <p className="text-xl font-bold tabular-nums">{reais(dados.totalGeral)}</p>}
+              {dados && !datasErradas && dados.totalFuncionarios > 0 && (
+                <p className="basis-full text-sm text-suave">{reais(dados.totalDespesas)} em despesas + {reais(dados.totalFuncionarios)} de funcionários</p>
+              )}
             </div>
             <FormDespesa hoje={hoje} aoSalvar={(d) => salvou('Despesa salva', d.data)} />
-            <p className="mt-3 text-sm text-suave">Não anote aqui os pagamentos e adiantamentos dos funcionários. Eles terão uma página própria.</p>
+            <p className="mt-3 text-sm text-suave">Os pagamentos e adiantamentos dos funcionários entram sozinhos. Não anote esses valores aqui.</p>
             <label className="mt-5 block font-medium">Mostrar categoria
               <select className="entrada mt-1 font-normal" value={categoria} onChange={(e) => setCategoria(e.target.value)}>
                 <option value="">Todas as categorias</option>
                 {CATEGORIAS.map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
+                <option value="funcionarios">Funcionários</option>
               </select>
             </label>
             {dados && !datasErradas ? (
               <div className="mt-2">
-                {!dados.despesas.length && <p className="my-3 rounded-lg bg-fundo p-3">Nenhuma despesa neste período. Para anotar, escolha a categoria, escreva o valor e salve.</p>}
+                {!dados.despesas.length && !dados.funcionarios.length && <p className="my-3 rounded-lg bg-fundo p-3">Nenhuma despesa neste período. Para anotar, escolha a categoria, escreva o valor e salve.</p>}
                 {CATEGORIAS.filter(([id]) => !categoria || categoria === id).map(([id, nome]) => {
                   const itens = dados.despesas.filter((d) => d.categoria === id);
                   return (
@@ -143,6 +154,12 @@ export function Contas({ avisar }: { avisar: (t: string) => void }) {
                     </Linha>
                   );
                 })}
+                {(!categoria || categoria === 'funcionarios') && (
+                  <Linha nome="Funcionários" total={dados.totalFuncionarios}>
+                    {dados.funcionarios.map((m) => <Item key={m.id} valor={m.valor} cancelado={false} aoAbrir={aoAbrirEquipe}
+                      texto={`${dataCurta(m.data, hoje)}: ${m.nome}, ${m.tipo}`} />)}
+                  </Linha>
+                )}
               </div>
             ) : !datasErradas && semDados}
           </section>

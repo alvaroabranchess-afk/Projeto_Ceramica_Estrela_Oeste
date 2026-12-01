@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { api, dataCurta, ErroApi, type Despesa, type Venda } from '../api.ts';
 import { lerReais, reais, valorParaCampo } from '../dinheiro.ts';
-import { Aviso, Campo, Opcoes, useEnvio } from './Formulario.tsx';
+import { Aviso, Campo, CampoData, Opcoes, useEnvio } from './Formulario.tsx';
 
 export const CATEGORIAS = [
   ['agua', 'Água'], ['energia', 'Energia'], ['barro', 'Barro'], ['lenha', 'Lenha'], ['combustivel', 'Combustível'], ['variaveis', 'Despesas variáveis'],
@@ -11,7 +11,7 @@ const MODOS = [['entrega', 'Vai ser entregue'], ['retira', 'Cliente retira']] as
 export const FORMAS = [['avista', 'À vista'], ['prazo', 'A prazo']] as const;
 
 /** A mesma chave acompanha as novas tentativas, para o valor não entrar duas vezes. */
-function useChave() {
+export function useChave() {
   const chave = useRef(crypto.randomUUID());
   const trocar = () => { chave.current = crypto.randomUUID(); };
   return async <T,>(acao: (chave: string) => Promise<T>) => {
@@ -27,13 +27,13 @@ function useChave() {
   };
 }
 
-function lerValor(f: FormData, campo = 'valor') {
+export function lerValor(f: FormData, campo = 'valor') {
   const v = lerReais(String(f.get(campo) ?? ''));
   if (v === null) throw new ErroApi(400, 'Use o formato 1.480,50.', campo);
   return v;
 }
 
-function CampoValor({ rotulo = 'Valor (R$)', nome = 'valor', inicial, erro, ajuda }: {
+export function CampoValor({ rotulo = 'Valor (R$)', nome = 'valor', inicial, erro, ajuda }: {
   rotulo?: string; nome?: string; inicial?: number; erro?: string; ajuda?: string;
 }) {
   return (
@@ -68,7 +68,7 @@ export function FormDespesa({ hoje, atual, aoSalvar }: { hoje: string; atual?: D
       <Opcoes legenda="Categoria" opcoes={CATEGORIAS} valor={categoria} aoMudar={setCategoria} erro={erroDe('categoria')} livre />
       <div className="grid gap-4 sm:grid-cols-2">
         <CampoValor inicial={atual?.valor} erro={erroDe('valor')} />
-        <Campo rotulo="Data do pagamento" type="date" name="data" max={hoje} defaultValue={atual?.data ?? hoje} erro={erroDe('data')} />
+        <CampoData rotulo="Data do pagamento" name="data" hoje={hoje} inicial={atual?.data} erro={erroDe('data')} />
       </div>
       <Campo rotulo={categoria === 'variaveis' ? 'Com o que o dinheiro foi gasto?' : 'Descrição (opcional)'} name="descricao" maxLength={200}
         autoComplete="off" defaultValue={atual?.descricao} erro={erroDe('descricao')} />
@@ -112,7 +112,7 @@ export function FormVenda({ hoje, atual, aoSalvar }: { hoje: string; atual?: Ven
       <Opcoes legenda="Forma de pagamento" opcoes={FORMAS} valor={forma} aoMudar={setForma} erro={erroDe('forma')} />
       <div className="grid gap-4 sm:grid-cols-2">
         <CampoValor rotulo="Valor da venda (R$)" inicial={atual?.valor} erro={erroDe('valor')} />
-        <Campo rotulo="Data da venda" type="date" name="data" max={hoje} defaultValue={atual?.data ?? hoje} erro={erroDe('data')} />
+        <CampoData rotulo="Data da venda" name="data" hoje={hoje} inicial={atual?.data} erro={erroDe('data')} />
       </div>
       {prazo && (
         <div className="grid gap-4 sm:grid-cols-2">
@@ -182,7 +182,7 @@ export function FormRecebimento({ hoje, vendas, aoSalvar }: { hoje: string; vend
         </label>
       )}
       <CampoValor rotulo="Valor recebido (R$)" erro={erroDe('valor')} ajuda={venda ? `Faltam ${reais(venda.falta)}.` : undefined} />
-      <Campo rotulo="Data do recebimento" type="date" name="data" min={venda?.data} max={hoje} defaultValue={hoje} erro={erroDe('data')} />
+      <CampoData rotulo="Data do recebimento" name="data" min={venda?.data} hoje={hoje} erro={erroDe('data')} />
       <button className="botao w-full" disabled={enviando}>{enviando ? 'Salvando...' : 'Salvar recebimento'}</button>
     </form>
   );

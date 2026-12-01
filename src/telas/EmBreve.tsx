@@ -1,9 +1,8 @@
 import { PAGINAS, type Pagina } from '../componentes/Menu.tsx';
 
-export type PaginaFutura = Exclude<Pagina, 'lembretes' | 'contas'>;
+export type PaginaFutura = Exclude<Pagina, 'lembretes' | 'contas' | 'equipe'>;
 
 const ETAPAS: Record<PaginaFutura, string> = {
-  equipe: 'Aqui vão ficar os funcionários, os adiantamentos, as faltas e os pagamentos. Esta página será feita na Etapa 3.',
   resultados: 'Aqui vão ficar os gráficos, na Etapa 4, e a IA, na Etapa 5.',
 };
 

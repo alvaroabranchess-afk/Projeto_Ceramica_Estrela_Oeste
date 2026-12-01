@@ -2,8 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { dataCurta, mensagem, type Lembrete } from '../api.ts';
 import { Aviso, Dialogo } from '../componentes/Formulario.tsx';
-import { diaDaSemana, hojeEmBrasilia, nomeDoPeriodo, semanaDe, somarDias } from '../periodo.ts';
+import { diaDaSemana, nomeDoPeriodo, semanaDe, somarDias } from '../periodo.ts';
 import { useDados } from '../useDados.ts';
+import { useVirada } from '../useHoje.ts';
 import { carga, FormEntregue, FormLembrete, Importante, mudarSituacao, pedirDia } from './DetalhesLembrete.tsx';
 
 const AJUDA = 'As viagens das vendas aparecem aqui sozinhas. Use este formulário só para outras entregas.';
@@ -12,14 +13,15 @@ interface DadosViagens { hoje: string; viagens: Lembrete[]; anteriores: Lembrete
 
 /** O sinal muda quando uma viagem é alterada em outra parte da página. */
 export function Viagens({ sinal, aoAbrir, avisar }: { sinal: number; aoAbrir: (l: Lembrete) => void; avisar: (t: string) => void }) {
-  // Guarda a distância até a semana atual. Assim, o card muda sozinho na segunda-feira.
+  // Guarda a distância até a semana atual. Toda segunda-feira, volta para ela.
   const [distancia, setDistancia] = useState(0);
+  const hoje = useVirada({ semana: () => setDistancia(0) });
   const [criando, setCriando] = useState(false);
   const [verEncerradas, setVerEncerradas] = useState(false);
   const [entregando, setEntregando] = useState<Lembrete | null>(null);
   const [erroAcao, setErroAcao] = useState('');
   const [ocupadas, setOcupadas] = useState<string[]>([]);
-  const semana = semanaDe(somarDias(hojeEmBrasilia(), 7 * distancia));
+  const semana = semanaDe(somarDias(hoje, 7 * distancia));
   const { dados, erro, carregar: carregarSemana } = useDados<DadosViagens>(`/viagens?inicio=${semana.inicio}&fim=${semana.fim}`);
   const { dados: encerradas, erro: erroEncerradas, carregar: carregarEncerradas } =
     useDados<Lembrete[]>(verEncerradas ? '/lembretes?situacao=encerrados&tipo=compromisso' : null);
@@ -123,7 +125,7 @@ export function Viagens({ sinal, aoAbrir, avisar }: { sinal: number; aoAbrir: (l
                   <button onClick={() => aoAbrir(l)} className="flex min-h-12 w-full items-center gap-3 rounded-lg py-2 text-left hover:bg-fundo">
                     <span className="flex min-w-0 flex-1 flex-wrap">{textos(l)}</span>
                     <span className="shrink-0 text-right text-sm text-suave">
-                      {l.situacao === 'concluido' ? 'Entregue' : 'Cancelada'}<span className="block tabular-nums">{dataCurta(l.data!, hojeEmBrasilia())}</span>
+                      {l.situacao === 'concluido' ? 'Entregue' : 'Cancelada'}<span className="block tabular-nums">{dataCurta(l.data!, hoje)}</span>
                     </span>
                   </button>
                 </li>

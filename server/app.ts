@@ -4,10 +4,12 @@ import * as avisos from './avisos.ts';
 import * as contas from './contas.ts';
 import * as equipe from './funcionarios.ts';
 import * as resultados from './resultados.ts';
+import * as ia from './ia.ts';
 import * as lembretes from './lembretes.ts';
 import { Erro } from './erro.ts';
 
 export interface Deps extends avisos.DepsAvisos {
+  ia?: ia.Gerador;
   chavePublica: string;
   producao: boolean;
   limitePorIp?: number;
@@ -151,6 +153,16 @@ export function criarApp(deps: Deps) {
 
   api.get('/resultados/semana', fechada((q) => resultados.verSemana(banco, q.query, agora())));
   api.get('/resultados/meses', fechada((q) => resultados.verMeses(banco, q.query, agora())));
+
+  api.get('/ia', fechada(() => ia.ver(deps)));
+  api.post('/ia/ligar', fechada((q, _s, u) => ia.mudarLigada(banco, u, true, corpo(q).aceito, agora())));
+  api.post('/ia/desligar', fechada((_q, _s, u) => ia.mudarLigada(banco, u, false, null, agora())));
+  api.post('/ia/perguntar', fechada((q, _s, u) => ia.perguntar(deps, u, corpo(q))));
+  api.post('/ia/analisar', fechada(async (q, _s, u) => {
+    const tipo = corpo(q).tipo;
+    if (tipo !== 'semana' && tipo !== 'mes') throw new Erro(400, 'Escolha semana ou mês.');
+    await ia.gerarAnalise(deps, tipo, u);
+  }));
 
   api.get('/avisos/chave', fechada(async () => ({ chave: deps.chavePublica })));
   api.post('/avisos/ativar', fechada((q, _s, u) => avisos.ativarAvisos(banco, u, corpo(q), agora())));

@@ -6,6 +6,7 @@ import { extremos, mesCompleto, porcentagens } from '../graficos.ts';
 import { hojeEmBrasilia, moverPeriodo, nomeDoPeriodo, semanaDe } from '../periodo.ts';
 import { useDados } from '../useDados.ts';
 import { useVirada } from '../useHoje.ts';
+import { Ia } from './Ia.tsx';
 
 interface Semana {
   hoje: string; inicio: string; fim: string; faturamento: number; lancadas: number; funcionarios: number; despesas: number;
@@ -202,10 +203,7 @@ export function Resultados() {
 
       <LucroPorMes />
 
-      <section className="quadro">
-        <h2 className="text-xl font-bold">IA da cerâmica</h2>
-        <p className="mt-1">As análises, as sugestões e as respostas da IA vão aparecer aqui, na Etapa 5.</p>
-      </section>
+      <Ia />
     </div>
   );
 }

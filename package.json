@@ -9,7 +9,8 @@
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
     "start": "NODE_ENV=production tsx server/index.ts",
-    "test": "tsx --test server/testes/*.test.ts"
+    "test": "tsx --test server/testes/*.test.ts",
+    "restaurar": "tsx server/restaurar.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.1",

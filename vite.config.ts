@@ -13,7 +13,7 @@ export default defineConfig(() => {
     },
     server: {
       // O banco, as chaves e o código do servidor nunca podem ser abertos pelo navegador.
-      fs: {deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.data/**', '**/server/**']},
+      fs: {deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.data/**', '**/copias/**', '**/server/**']},
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modifyâfile watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',

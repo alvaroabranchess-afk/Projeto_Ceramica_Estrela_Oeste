@@ -9,6 +9,8 @@ export interface Banco extends Consulta {
   /** Executa tudo ou nada. */
   tx<T>(fn: (c: Consulta) => Promise<T>): Promise<T>;
   fechar(): Promise<void>;
+  /** Cópia completa. Só existe no banco embutido. */
+  copiar?(): Promise<Blob>;
 }
 
 const TABELAS = `
@@ -211,6 +213,44 @@ create index if not exists movimentos_funcionario on movimentos (funcionario_id,
 create index if not exists movimentos_data on movimentos (data);
 create unique index if not exists movimentos_falta on movimentos (funcionario_id, data) where tipo = 'falta' and situacao = 'ativo';
 
+-- Etapa 5: IA
+create table if not exists ia_config (
+  id int primary key check (id = 1),
+  ligada boolean not null,
+  mudado_por uuid references usuarios(id),
+  mudado_em timestamptz not null
+);
+create table if not exists ia_uso (
+  dia date primary key,
+  pedidos int not null
+);
+create table if not exists ia_analises (
+  tipo text not null check (tipo in ('semana', 'mes')),
+  inicio date not null,
+  resumo text not null,
+  sugestoes jsonb not null,
+  -- Totais do período quando a análise foi feita. Se mudarem, ela fica desatualizada.
+  base text not null,
+  conferir boolean not null,
+  criado_por uuid references usuarios(id),
+  criado_em timestamptz not null,
+  primary key (tipo, inicio)
+);
+create table if not exists ia_tentativas (
+  tipo text not null,
+  inicio date not null,
+  proxima timestamptz not null,
+  primary key (tipo, inicio)
+);
+create table if not exists ia_conversa (
+  id bigint generated always as identity primary key,
+  usuario_id uuid not null references usuarios(id),
+  pergunta text not null,
+  resposta text not null,
+  conferir boolean not null,
+  em timestamptz not null
+);
+
 create table if not exists lembretes_pagamento (
   semana date primary key
 );
@@ -248,6 +288,7 @@ export async function abrirBanco(pasta: string, url?: string): Promise<Banco> {
     q: async <T>(sql: string, v: unknown[] = []) => (await local.query<T>(sql, v)).rows,
     tx: (fn) => local.transaction((t) => fn({ q: async <T>(sql: string, v: unknown[] = []) => (await t.query<T>(sql, v)).rows })) as Promise<any>,
     fechar: () => local.close(),
+    copiar: () => local.dumpDataDir('gzip'),
   };
 }
 

@@ -91,6 +91,8 @@ const ATIVIDADES: Record<string, (autor: string, pessoa: string) => string> = {
   convite_criado: (a) => `${a} criou um convite`,
   acesso_bloquear: (a, p) => `${a} bloqueou o acesso de ${p}`,
   acesso_liberar: (a, p) => `${a} liberou o acesso de ${p}`,
+  ia_ligada: (a) => `${a} ligou a IA`,
+  ia_desligada: (a) => `${a} desligou a IA`,
   acesso_trocar: (a, p) => `${a} iniciou a troca do acesso de ${p}`,
 };
 

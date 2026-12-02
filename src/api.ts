@@ -18,7 +18,7 @@ export async function api<T = any>(metodo: 'GET' | 'POST' | 'PUT', caminho: stri
     const motivo = neste
       ? 'O app está desligado. No VS Code, abra o terminal na pasta do projeto, rode “npm run dev” e tente de novo.'
       : 'Sem conexão com o app. Confira a internet e tente de novo.';
-    const anotando = metodo !== 'GET' && !['/entrar', '/cadastrar', '/ativar', '/recuperar', '/sair'].includes(caminho);
+    const anotando = metodo !== 'GET' && !caminho.startsWith('/ia') && !['/entrar', '/cadastrar', '/ativar', '/recuperar', '/sair'].includes(caminho);
     throw new ErroApi(0, motivo + (anotando ? ' Não foi possível confirmar se salvou. O que você digitou continua aqui.' : ''));
   }
   const dados = await r.json().catch(() => null);

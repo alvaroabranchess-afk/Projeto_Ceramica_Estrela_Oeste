@@ -7,6 +7,9 @@ import { abrirBanco } from './banco.ts';
 import { criarApp } from './app.ts';
 import { criarConviteInicial, limparVencidos } from './acesso.ts';
 import { enviarAvisosPendentes } from './avisos.ts';
+import { fazerCopia } from './copias.ts';
+import { criarGemini } from './gemini.ts';
+import { garantirAnalises } from './ia.ts';
 import { garantirLembretePagamento } from './funcionarios.ts';
 import { criarEnvio, gerarChaves, type Chaves } from './push.ts';
 
@@ -64,6 +67,7 @@ const agora = () => new Date();
 const deps = {
   banco, agora, producao,
   chavePublica: chaves.publicKey,
+  ia: criarGemini(),
   enviar: criarEnvio(chaves, producao ? endereco : 'mailto:avisos@example.com'),
 };
 
@@ -96,9 +100,27 @@ const tarefas = async () => {
     console.error('Erro nas tarefas automáticas:', (e as Error).message);
   }
 };
-const rodar = () => { ocupado ??= tarefas().finally(() => { ocupado = null; }); };
+// Com PASTA_DADOS (testes), as cópias ficam junto dos dados. No uso normal, ficam fora da pasta .data.
+const pastaCopias = path.resolve(process.env.PASTA_COPIAS ?? (process.env.PASTA_DADOS ? path.join(pasta, 'copias') : 'copias'));
+let proximaCopia = 0;
+const copiar = async () => {
+  if (Date.now() < proximaCopia) return;
+  try {
+    await fazerCopia(banco, pastaCopias, agora());
+  } catch (e) {
+    proximaCopia = Date.now() + 3600e3;
+    console.error('A cópia de segurança falhou. O app tenta de novo em 1 hora:', (e as Error).message);
+  }
+};
+const rodar = () => { ocupado ??= tarefas().then(copiar).finally(() => { ocupado = null; }); };
 rodar();
 const relogio = setInterval(rodar, 60_000);
+
+// As análises da IA rodam à parte, para não atrasar os avisos.
+let analisando: Promise<void> | null = null;
+const analisar = () => { analisando ??= garantirAnalises(deps).catch((e) => console.error('Erro nas análises da IA:', e.message)).finally(() => { analisando = null; }); };
+setTimeout(analisar, 30_000);
+const relogioIa = setInterval(analisar, 5 * 60_000);
 
 let fechando = false;
 for (const sinal of ['SIGINT', 'SIGTERM'] as const)
@@ -106,9 +128,10 @@ for (const sinal of ['SIGINT', 'SIGTERM'] as const)
     if (fechando) return;
     fechando = true;
     clearInterval(relogio);
+    clearInterval(relogioIa);
     servidor.close();
     servidor.closeAllConnections();
-    await ocupado;
+    await Promise.all([ocupado, analisando]);
     await banco.fechar();
     process.exit(0);
   });

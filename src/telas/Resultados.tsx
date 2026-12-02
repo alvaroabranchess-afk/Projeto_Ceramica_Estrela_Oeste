@@ -22,9 +22,13 @@ function Numero({ nome, valor, cor, grande = false }: { nome: string; valor: num
   );
 }
 
+function Linha({ nome, valor }: { nome: string; valor: number }) {
+  return <div className="flex justify-between gap-3"><dt className="text-suave">{nome}</dt><dd className="font-medium tabular-nums">{reais(valor)}</dd></div>;
+}
+
 function ResultadoDaSemana({ dados }: { dados: Semana }) {
   const { faturamento, despesas, lucro } = dados;
-  if (!dados.temAnotacoes) return <p className="rounded-lg bg-fundo p-4">Nenhuma anotação nesta semana. As vendas e as despesas anotadas vão aparecer aqui.</p>;
+  if (!dados.temAnotacoes) return <p className="rounded-lg bg-fundo p-4">Nenhuma anotação nesta semana.</p>;
 
   const prejuizo = lucro < 0;
   // Com lucro, a pizza inteira é o faturamento. Com prejuízo, é o total de despesas.
@@ -32,7 +36,6 @@ function ResultadoDaSemana({ dados }: { dados: Semana }) {
     ? [{ nome: 'Prejuízo', valor: -lucro, cor: 'tijolo' }, { nome: 'Pago pelas vendas', valor: faturamento, cor: 'azul' }]
     : [{ nome: 'Despesas', valor: despesas, cor: 'tijolo' }, { nome: 'Lucro', valor: lucro, cor: 'azul' }];
   const partes = porcentagens(fatias[0].valor, fatias[1].valor);
-  const inteira = prejuizo ? `As despesas, de ${reais(despesas)}, formam` : `O faturamento, de ${reais(faturamento)}, forma`;
 
   return (
     <div className="grid items-center gap-6 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] lg:gap-10">
@@ -45,36 +48,42 @@ function ResultadoDaSemana({ dados }: { dados: Semana }) {
           <Numero nome={prejuizo ? 'Prejuízo' : 'Lucro'} valor={Math.abs(lucro)} cor={prejuizo ? 'tijolo' : 'azul'} />
         </dl>
         <div>
-          <p className="text-sm text-suave">{inteira} a pizza inteira:</p>
-          <ul className="mt-1 text-sm">
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
             {fatias.map((f, i) => (
               <li key={f.nome} className="flex items-center gap-2"><span aria-hidden className={`size-3 shrink-0 rounded-sm ${FUNDO[f.cor]}`} />
-                <span>{f.nome}: <strong className="tabular-nums">{reais(f.valor)}</strong>, {partes[i]}</span></li>
+                <span>{f.nome} <strong className="tabular-nums">{partes[i]}</strong></span></li>
             ))}
           </ul>
         </div>
-        <p className="text-sm">Despesas: {reais(dados.lancadas)} lançadas + {reais(dados.funcionarios)} de funcionários.</p>
-        {dados.faltaReceber > 0 && <p className="text-sm">Das vendas desta semana, ainda falta receber <strong>{reais(dados.faltaReceber)}</strong>.</p>}
-        {dados.aEntregar > 0 && <p className="text-sm">O faturamento inclui <strong>{reais(dados.aEntregar)}</strong> de entregas que ainda não foram marcadas como feitas.</p>}
+        <dl className="space-y-1 border-t border-linha pt-3 text-sm">
+          <Linha nome="Despesas lançadas" valor={dados.lancadas} />
+          <Linha nome="Funcionários" valor={dados.funcionarios} />
+          {dados.faltaReceber > 0 && <Linha nome="A receber" valor={dados.faltaReceber} />}
+          {dados.aEntregar > 0 && <Linha nome="Entregas pendentes" valor={dados.aEntregar} />}
+        </dl>
       </div>
     </div>
   );
 }
 
-function compararLucro(m: Mes) {
-  const anterior = m.parcial ? 'nos mesmos dias do mês anterior' : 'no mês anterior';
-  if (m.lucroAnterior === null) return `Não há anotações ${anterior} para comparar o lucro.`;
-  const diferenca = m.lucro - m.lucroAnterior;
-  const antes = m.lucroAnterior < 0 ? `prejuízo de ${reais(-m.lucroAnterior)}` : `lucro de ${reais(m.lucroAnterior)}`;
-  if (diferenca === 0) return `O resultado foi igual: ${antes} ${anterior}.`;
-  return `O resultado ${diferenca > 0 ? 'melhorou' : 'piorou'} ${reais(Math.abs(diferenca))}: ${antes} ${anterior}.`;
-}
-
-function compararVendas(m: Mes) {
-  const anterior = m.parcial ? 'os mesmos dias do mês anterior' : 'o mês anterior';
-  if (m.variacaoVendas === null) return m.parcial ? 'Não houve vendas nos mesmos dias do mês anterior para comparar.' : 'Não houve vendas no mês anterior para comparar.';
-  if (m.variacaoVendas === 0) return `As vendas ficaram ${m.vendas === m.vendasAnterior ? 'iguais' : 'quase iguais'} em comparação com ${anterior}.`;
-  return `As vendas ${m.variacaoVendas > 0 ? 'subiram' : 'caíram'} ${Math.abs(m.variacaoVendas).toLocaleString('pt-BR')}% em comparação com ${anterior}.`;
+/** Comparação curta com o mês anterior (ou os mesmos dias dele, no mês atual). */
+function Comparacao({ m }: { m: Mes }) {
+  const itens: [string, string, boolean][] = [];
+  if (m.lucroAnterior !== null) {
+    const d = m.lucro - m.lucroAnterior;
+    itens.push(['Lucro', d === 0 ? 'igual' : `${d > 0 ? '+' : '−'} ${reais(Math.abs(d))}`, d < 0]);
+  }
+  if (m.variacaoVendas !== null) {
+    const v = m.variacaoVendas;
+    itens.push(['Vendas', v === 0 ? 'igual' : `${v > 0 ? '+' : '−'} ${Math.abs(v).toLocaleString('pt-BR')}%`, v < 0]);
+  }
+  if (!itens.length) return null;
+  return (
+    <p className="text-sm">
+      <span className="text-suave">vs. {m.parcial ? 'mesmo período do mês anterior' : 'mês anterior'}: </span>
+      {itens.map(([nome, valor, caiu], i) => <span key={nome}>{i > 0 && ' · '}{nome} <strong className={`tabular-nums ${caiu ? 'text-tijolo-escuro' : 'text-azul-escuro'}`}>{valor}</strong></span>)}
+    </p>
+  );
 }
 
 /** Meses com mais e menos lucro e com mais e menos vendas. */
@@ -84,11 +93,11 @@ function Resumo({ meses }: { meses: Mes[] }) {
     lucro && ['Maior lucro', lucro.maior, 'lucro'], lucro && ['Menor lucro', lucro.menor, 'lucro'],
     vendas && ['Mais vendas', vendas.maior, 'vendas'], vendas && ['Menos vendas', vendas.menor, 'vendas'],
   ].filter((x) => x !== null) as [string, string[], 'lucro' | 'vendas'][];
+  if (!linhas.length) return null;
   return (
     <div className="mt-5">
       <h3 className="mb-2 font-bold">Comparação dos meses</h3>
-      {linhas.length ? (
-        <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3">
+      <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3">
           {linhas.map(([nome, quais, campo]) => {
             const valor = meses.find((m) => m.mes === quais[0])![campo];
             return (
@@ -100,8 +109,6 @@ function Resumo({ meses }: { meses: Mes[] }) {
             );
           })}
         </dl>
-      ) : <p className="text-sm text-suave">A comparação aparece quando houver pelo menos dois meses completos, com valores diferentes.</p>}
-      {linhas.length > 0 && <p className="mt-2 text-sm text-suave">Compara só os meses do gráfico que já terminaram e têm anotações.</p>}
     </div>
   );
 }
@@ -119,13 +126,13 @@ function LucroPorMes() {
     <section aria-labelledby="t-meses" className="quadro min-w-0">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0"><h2 id="t-meses" className="text-xl font-bold">Lucro por mês</h2>
-          <p className="text-sm text-suave">Vendas menos despesas e funcionários, em reais. As vendas contam na data da entrega ou, se o cliente retira, na data da venda.</p></div>
+          <p className="text-sm text-suave">Vendas menos despesas, incluindo funcionários.</p></div>
         <div className="w-full max-w-60"><Opcoes legenda="Quantidade de meses" escondida opcoes={[['6', '6 meses'], ['12', '12 meses']]} valor={quantidade} aoMudar={setQuantidade} /></div>
       </div>
       {erro && <div className="mb-3"><Aviso>{erro}</Aviso><button className="botao-link" onClick={carregar}>Tentar de novo</button></div>}
       {!dados || !m ? !erro && <p className="text-suave">Carregando...</p> : (
         <>
-          {vazio ? <p className="rounded-lg bg-fundo p-4">Nenhuma venda ou despesa nos últimos {quantidade} meses. O lucro aparece aqui quando houver anotações.</p>
+          {vazio ? <p className="rounded-lg bg-fundo p-4">Nenhuma anotação nos últimos {quantidade} meses.</p>
             : <Colunas meses={meses} escolhido={m.mes} aoEscolher={setEscolhido} />}
           {(!vazio || m.aindaEntra > 0) && (
             <div className="mt-4 rounded-lg bg-fundo p-4" aria-live="polite">
@@ -137,11 +144,10 @@ function LucroPorMes() {
                     <Numero nome="Vendas" valor={m.vendas} />
                     <Numero nome="Despesas" valor={m.despesas} />
                   </dl>
-                  <p>{compararLucro(m)}</p>
-                  <p>{compararVendas(m)}</p>
+                  <Comparacao m={m} />
                 </>
               ) : <p>Nenhuma venda ou despesa {m.parcial ? 'até hoje' : 'neste mês'}.</p>}
-              {m.aindaEntra > 0 && <p className="mt-1 text-sm">Mais <strong>{reais(m.aindaEntra)}</strong> em vendas têm entrega marcada até o fim do mês. Esse valor ainda não entra no lucro.</p>}
+              {m.aindaEntra > 0 && <p className="mt-1 text-sm"><span className="text-suave">Entregas até o fim do mês:</span> <strong className="tabular-nums">{reais(m.aindaEntra)}</strong></p>}
             </div>
           )}
           {!vazio && (
@@ -194,11 +200,6 @@ export function Resultados() {
         </div>
         {erro && <div className="mb-3"><Aviso>{erro}</Aviso><button className="botao-link" onClick={carregar}>Tentar de novo</button></div>}
         {dados ? <ResultadoDaSemana dados={dados} /> : !erro && <p className="text-suave">Carregando...</p>}
-        {dados?.temAnotacoes && (
-          <p className="mt-5 border-t border-linha pt-3 text-sm text-suave">
-            Este lucro serve para acompanhar a empresa. Ele pode ser diferente do dinheiro em caixa e não substitui o cálculo do contador.
-          </p>
-        )}
       </section>
 
       <LucroPorMes />

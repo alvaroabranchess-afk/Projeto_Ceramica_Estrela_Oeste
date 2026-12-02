@@ -15,30 +15,25 @@ interface DadosIa {
 }
 
 const PERGUNTAS = ['Onde gastei mais nesta semana?', 'Como foi o último mês?', 'O que posso melhorar?'];
-const Conferir = () => <p className="mt-2 rounded-lg bg-tijolo-claro px-3 py-2 text-sm font-medium text-tijolo-escuro">A IA citou um valor que não está nos dados do app. Confira antes de usar.</p>;
+const Conferir = () => <p className="mt-2 rounded-lg bg-tijolo-claro px-3 py-2 text-sm font-medium text-tijolo-escuro">Valor não encontrado nos dados do app. Confira.</p>;
 
 function Desligada({ configurada, aoLigar }: { configurada: boolean; aoLigar: () => void }) {
   const [aceito, setAceito] = useState(false);
   const { enviando, enviar, erroGeral } = useEnvio();
   if (!configurada) return (
-    <div className="space-y-2">
-      <p>A IA ainda não foi configurada. Para ligar, é preciso colocar a chave gratuita do Gemini no arquivo <strong>.env.local</strong>, na pasta do projeto. O passo a passo está no README.</p>
-      <p className="text-sm text-suave">Não envie a chave para outras pessoas nem coloque no GitHub. Depois de salvar o arquivo, aguarde até um minuto.</p>
-    </div>
+    <p>IA não configurada. Adicione a chave do Gemini em <strong>.env.local</strong>.</p>
   );
   return (
     <div className="space-y-3">
-      <p>A IA usa o <strong>Gemini gratuito</strong>, do Google. Antes de ligar, leia:</p>
-      <ul className="list-disc space-y-1 pl-5">
-        <li>O app envia ao Google os <strong>totais</strong> de vendas, despesas, funcionários, lucro e valores a receber. Não envia nomes, locais, descrições nem faltas.</li>
-        <li>Na versão gratuita, o Google usa o que é enviado para melhorar os produtos dele, e pessoas podem ler.</li>
-        <li>A IA pode errar. Ela dá sugestões, mas as decisões são da empresa.</li>
-        <li>Ela pode ser desligada a qualquer momento.</li>
+      <ul className="list-disc space-y-1 pl-5 text-sm">
+        <li>Usa o Gemini gratuito, do Google, que pode usar e ler o que recebe.</li>
+        <li>Envia só totais. Nunca nomes, locais ou descrições.</li>
+        <li>Pode errar: confira os números.</li>
       </ul>
       <Aviso>{erroGeral([])}</Aviso>
       <label className="flex min-h-11 items-center gap-3">
         <input type="checkbox" className="size-5 shrink-0 accent-tijolo" checked={aceito} onChange={(e) => setAceito(e.target.checked)} />
-        Li o aviso e concordo em enviar esses totais ao Google
+        Concordo em enviar os totais ao Google
       </label>
       <button className="botao" disabled={!aceito || enviando} onClick={() => enviar(async () => { await api('POST', '/ia/ligar', { aceito }); aoLigar(); })}>Ligar IA</button>
     </div>
@@ -73,7 +68,7 @@ function Analises({ dados, aoMudar }: { dados: DadosIa; aoMudar: () => Promise<v
         <article className="rounded-lg bg-fundo p-4" aria-live="polite">
           <h4 className="font-bold">{a.periodo}</h4>
           <p className="text-sm text-suave">{a.autor ? `Pedida por ${a.autor}` : 'Feita automaticamente'} em {dataHora(a.em)}</p>
-          {a.desatualizada && <p className="mt-2 rounded-lg bg-white px-3 py-2 text-sm font-medium">Algum valor deste período mudou depois da análise. Atualize para ver a análise certa.</p>}
+          {a.desatualizada && <p className="mt-2 rounded-lg bg-white px-3 py-2 text-sm font-medium">Os dados mudaram depois desta análise.</p>}
           <p className="mt-3 whitespace-pre-line">{a.resumo}</p>
           {a.sugestoes.length > 0 && (
             <ol className="mt-3 space-y-3">
@@ -92,15 +87,14 @@ function Analises({ dados, aoMudar }: { dados: DadosIa; aoMudar: () => Promise<v
           {a.conferir && <Conferir />}
         </article>
       ) : <p className="rounded-lg bg-fundo p-4">{proxima.temAnotacoes
-        ? `Ainda não há análise ${tipo === 'semana' ? 'da semana' : 'do mês'}. Ela é feita sozinha, ou você pode pedir agora.`
-        : `${proxima.periodo} não tem anotações para analisar.`}</p>}
+        ? 'Nenhuma análise ainda.'
+        : `${proxima.periodo}: sem anotações.`}</p>}
       <Aviso>{erroGeral([])}</Aviso>
       {proxima.temAnotacoes && (!ultima || a?.desatualizada) && (
         <button className="botao-claro" disabled={enviando || !dados.restantes} onClick={pedir}>
           {enviando ? 'Analisando...' : `${ultima ? 'Atualizar' : 'Analisar'} ${proxima.periodo.replace('Semana', 'semana')}`}
         </button>
       )}
-      <p className="text-sm text-suave">A análise automática é feita toda segunda-feira, para a semana anterior, e no dia 1º, para o mês anterior.</p>
     </section>
   );
 }
@@ -135,7 +129,7 @@ function Perguntas({ dados, aoMudar }: { dados: DadosIa; aoMudar: () => Promise<
         <textarea id="pergunta-ia" className="entrada min-h-24" maxLength={500} value={texto} onChange={(e) => setTexto(e.target.value)}
           aria-invalid={!!erroDe('pergunta')} aria-describedby="ajuda-ia" />
         <p id="ajuda-ia" className={`text-sm ${erroDe('pergunta') ? 'font-medium text-tijolo-escuro' : 'text-suave'}`}>
-          {erroDe('pergunta') ?? 'Não escreva nomes, endereços, telefones nem outros dados pessoais. Nomes cadastrados no app são escondidos antes do envio.'}
+          {erroDe('pergunta') ?? 'Não inclua dados pessoais.'}
         </p>
         <button className="botao w-full sm:w-auto" disabled={enviando || !dados.restantes}>{enviando ? 'Aguardando a IA...' : 'Enviar pergunta'}</button>
       </form>
@@ -150,24 +144,25 @@ export function Ia() {
 
   return (
     <section aria-labelledby="t-ia" className="quadro min-w-0 space-y-5">
-      <div>
-        <h2 id="t-ia" className="flex items-center gap-2 text-xl font-bold"><Sparkles aria-hidden className="size-5 text-tijolo" />IA da cerâmica</h2>
-        <p className="text-sm text-suave">Análises e sugestões feitas com os números do app.</p>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="t-ia" className="flex items-center gap-2 text-xl font-bold"><Sparkles aria-hidden className="size-5 text-tijolo" />Assistente IA</h2>
+        {dados?.ligada && dados.configurada && (
+          <p className={`text-sm tabular-nums ${dados.restantes ? 'text-suave' : 'font-medium text-tijolo-escuro'}`}>
+            {dados.restantes ? `${dados.restantes}/${dados.limite} pedidos hoje` : 'Limite de hoje atingido'}
+          </p>
+        )}
       </div>
       {erro && <div><Aviso>{erro}</Aviso><button className="botao-link" onClick={carregar}>Tentar de novo</button></div>}
       {!dados ? !erro && <p className="text-suave">Carregando...</p>
         : !dados.configurada || !dados.ligada ? <Desligada configurada={dados.configurada} aoLigar={carregar} /> : (
           <>
-            <p className={`text-sm ${dados.restantes ? 'text-suave' : 'font-medium text-tijolo-escuro'}`}>
-              {dados.restantes ? `Restam ${dados.restantes} de ${dados.limite} pedidos hoje.` : `Os ${dados.limite} pedidos de hoje acabaram. Amanhã o limite recomeça.`} A IA pode errar: confira os números antes de decidir.
-            </p>
             <Analises dados={dados} aoMudar={carregar} />
             <Perguntas dados={dados} aoMudar={carregar} />
             <div className="space-y-2 border-t border-linha pt-4">
               <Aviso>{desligar.erroGeral([])}</Aviso>
               {confirmando ? (
                 <div className="rounded-lg border border-linha p-3">
-                  <p className="mb-2">Desligar a IA? Nada mais será enviado ao Google. As análises e as conversas continuam guardadas.</p>
+                  <p className="mb-2">Desligar a IA? O histórico continua salvo.</p>
                   <div className="flex flex-wrap gap-2">
                     <button className="botao" disabled={desligar.enviando} onClick={() => desligar.enviar(async () => { await api('POST', '/ia/desligar'); setConfirmando(false); await carregar(); })}>Sim, desligar</button>
                     <button className="botao-claro" onClick={() => setConfirmando(false)}>Não, manter</button>

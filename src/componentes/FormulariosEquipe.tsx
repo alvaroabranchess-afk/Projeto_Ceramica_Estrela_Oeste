@@ -47,14 +47,14 @@ export function FormCadastro({ hoje, atual, aoSalvar }: { hoje: string; atual?: 
             <>
               <CampoValor rotulo="Valor por semana (R$)" erro={erroDe('valor')} />
               <Campo rotulo="Começar o controle na semana do dia" type="date" value={inicio} onChange={(e) => setInicio(e.target.value)} erro={erroDe('inicio')}
-                ajuda={primeira ? `Começa na segunda-feira, ${dataBr(primeira.inicio)}. Semanas antigas aparecem como não pagas.` : undefined} />
+                ajuda={primeira ? `Primeira semana: ${dataBr(primeira.inicio)}.` : undefined} />
             </>
           )}
           <Campo rotulo="Função (opcional)" name="funcao" maxLength={60} autoComplete="off" defaultValue={atual?.funcao} erro={erroDe('funcao')} />
           <Campo rotulo="Telefone (opcional)" type="tel" name="telefone" maxLength={30} autoComplete="off" defaultValue={atual?.telefone} erro={erroDe('telefone')} />
           <Campo rotulo="Data em que entrou na empresa (opcional)" type="date" value={entrada} onChange={(e) => setEntrada(e.target.value)} erro={erroDe('entrada')} />
           {noMeio && <CampoValor rotulo="Quanto recebe na primeira semana? (R$)" nome="valorPrimeira" erro={erroDe('valorPrimeira')}
-            ajuda="A pessoa entrou no meio da semana. Confirme o valor só dessa semana." />}
+            ajuda="Entrada no meio da semana." />}
         </>
       )}
     </FormSimples>
@@ -81,7 +81,7 @@ export function FormMovimento({ dados, tipo, aoSalvar }: { dados: DadosFuncionar
       {(erroDe) => (
         <>
           {pagamento && <p className="rounded-lg bg-fundo p-3">Semana de {dataBr(semana.inicio)} a {dataBr(semana.fim)}<br /><strong>Falta pagar {reais(semana.falta)}</strong></p>}
-          {falta && <p className="rounded-lg bg-fundo p-3">A falta fica registrada e <strong>não muda o pagamento</strong>.</p>}
+          {falta && <p className="rounded-lg bg-fundo p-3">Falta registrada <strong>sem desconto</strong>.</p>}
           {!falta && <CampoValor inicial={pagamento ? semana.falta : undefined} erro={erroDe('valor')}
             ajuda={pagamento ? 'Para pagar só uma parte, mude o valor.' : undefined} />}
           <Campo rotulo={{ adiantamento: 'Data do adiantamento', falta: 'Dia da falta', pagamento: 'Data do pagamento' }[tipo]}
@@ -116,7 +116,7 @@ export function FormAcao({ dados, acao, aoSalvar }: { dados: DadosFuncionario; a
       aoEnviar={async (f) => { await enviar({ valor: lerValor(f), semana: daSemana() }); aoSalvar(acao === 'valor' ? 'Valor semanal mudado' : 'Funcionário reativado'); }}>
       {(erroDe) => (
         <>
-          {acao === 'valor' && <p>O novo valor vale da semana escolhida em diante. As semanas anteriores não mudam.</p>}
+          {acao === 'valor' && <p className="text-sm text-suave">Vale da semana escolhida em diante.</p>}
           <CampoValor rotulo="Valor por semana (R$)" inicial={valorAtual} erro={erroDe('valor')} />
           <CampoSemana rotulo={acao === 'valor' ? 'A partir da semana do dia' : 'Volta na semana do dia'} dia={dia} aoMudar={setDia} erro={erroDe('semana')} />
         </>
@@ -129,7 +129,7 @@ export function FormAcao({ dados, acao, aoSalvar }: { dados: DadosFuncionario; a
       aoEnviar={async (f) => { await enviar({ valor: lerValor(f), semana: semana.inicio }); aoSalvar('Valor da semana mudado'); }}>
       {(erroDe) => (
         <>
-          <p>Muda só a semana de {dataBr(semana.inicio)} a {dataBr(semana.fim)}. As outras continuam iguais.</p>
+          <p className="text-sm text-suave">Só a semana de {dataBr(semana.inicio)} a {dataBr(semana.fim)}.</p>
           <CampoValor rotulo="Valor desta semana (R$)" inicial={semana.valor} erro={erroDe('valor') ?? erroDe('semana')} />
         </>
       )}
@@ -141,7 +141,7 @@ export function FormAcao({ dados, acao, aoSalvar }: { dados: DadosFuncionario; a
       aoEnviar={async (f) => { await enviar({ semana: semana.inicio, motivo: f.get('motivo') }); aoSalvar('Semana reaberta'); }}>
       {(erroDe) => (
         <>
-          <p>Depois de reabrir, você pode cancelar ou corrigir os valores. O motivo fica no histórico.</p>
+          <p className="text-sm text-suave">O motivo fica no histórico.</p>
           <Campo rotulo="Por que precisa reabrir?" name="motivo" maxLength={200} autoComplete="off" erro={erroDe('motivo') ?? erroDe('semana')} />
         </>
       )}
@@ -161,11 +161,11 @@ function FormInativar({ dados, hoje, enviar, aoSalvar }: {
       aoEnviar={async (f) => { await enviar({ saida, valorSemana: paga ? null : lerValor(f, 'valorSemana') }); aoSalvar('Funcionário passou para inativos'); }}>
       {(erroDe) => (
         <>
-          <p>O histórico continua guardado. Se houver semanas em aberto, elas ainda podem ser pagas.</p>
+          <p className="text-sm text-suave">Semanas em aberto ainda podem ser pagas.</p>
           <Campo rotulo="Último dia de trabalho" type="date" max={hoje} value={saida} onChange={(e) => setSaida(e.target.value)} erro={erroDe('saida')} />
-          {paga ? <p className="rounded-lg bg-fundo p-3">Essa semana já foi paga, e o valor dela não vai mudar.</p>
+          {paga ? <p className="rounded-lg bg-fundo p-3">Semana já paga. O valor não muda.</p>
             : <CampoValor rotulo="Quanto recebe nessa última semana? (R$)" nome="valorSemana" erro={erroDe('valorSemana')}
-              ajuda="Confirme o valor da semana, sem tirar adiantamentos ou pagamentos. Pode ser 0,00." />}
+              ajuda="Valor cheio, sem descontos." />}
         </>
       )}
     </FormSimples>

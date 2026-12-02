@@ -55,7 +55,7 @@ export function VendasPrazo({ aoVoltar, avisar }: { aoVoltar: () => void; avisar
               <p className="mt-3 text-suave">Total a receber</p>
               <p className="text-3xl font-bold tabular-nums">{reais(dados.total)}</p>
               {dados.totalAtrasado > 0 && <p className="font-medium text-tijolo-escuro">{reais(dados.totalAtrasado)} em atraso</p>}
-              {!devendo.length && <p className="mt-4 rounded-lg bg-fundo p-4">Nenhuma venda a receber. Para anotar uma, volte, escolha “A prazo” em Vendas e salve.</p>}
+              {!devendo.length && <p className="mt-4 rounded-lg bg-fundo p-4">Nenhuma venda a receber.</p>}
               {dados.atrasadas.length > 0 && <div className="mt-5"><h2 className="text-lg font-bold text-tijolo-escuro">Atrasadas ({dados.atrasadas.length})</h2>
                 <ListaVendas vendas={dados.atrasadas} hoje={dados.hoje} aoAbrir={setAberta} atrasadas /></div>}
               {dados.aVencer.length > 0 && <div className="mt-5"><h2 className="text-lg font-bold">A vencer ({dados.aVencer.length})</h2>
@@ -63,7 +63,7 @@ export function VendasPrazo({ aoVoltar, avisar }: { aoVoltar: () => void; avisar
               <button className="botao-link mt-2" aria-expanded={verRecebidas} onClick={() => setVerRecebidas(!verRecebidas)}>{verRecebidas ? 'Esconder' : 'Ver'} vendas recebidas</button>
               {verRecebidas && (todas.erro ? <Aviso>{todas.erro}</Aviso> : !todas.dados ? <p className="text-suave">Carregando...</p>
                 : todas.dados.recebidas.length ? <ListaVendas vendas={todas.dados.recebidas} hoje={dados.hoje} aoAbrir={setAberta} />
-                  : <p className="text-suave">Nenhuma venda a prazo foi recebida por completo.</p>)}
+                  : <p className="text-suave">Nenhuma venda quitada.</p>)}
             </>
           )}
         </section>

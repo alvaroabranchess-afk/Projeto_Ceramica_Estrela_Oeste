@@ -41,7 +41,7 @@ export function FormEntregue({ item, aoSalvar }: { item: Lembrete; aoSalvar: (te
       const data = String(new FormData(e.currentTarget).get('data'));
       enviar(async () => aoSalvar(await mudarSituacao(item, 'concluido', data)));
     }}>
-      <p>A entrega estava marcada para <strong>{dataCompleta(item.data)}</strong>. O valor da venda entra no faturamento no dia que você confirmar.</p>
+      <p>Entrega prevista: <strong>{dataCompleta(item.data)}</strong>.</p>
       <Aviso>{erroGeral(['data'])}</Aviso>
       <Campo rotulo="Em que dia foi entregue?" type="date" name="data" max={hoje} defaultValue={hoje} erro={erroDe('data')} />
       <button className="botao w-full" disabled={enviando}>{enviando ? 'Salvando...' : 'Confirmar entrega'}</button>
@@ -80,7 +80,7 @@ export function FormLembrete({ tipo, atual, aoSalvar }: { tipo: Lembrete['tipo']
         <>
           <Campo rotulo="Nome do cliente" name="cliente" maxLength={100} autoComplete="off" defaultValue={atual?.cliente ?? ''} erro={erroDe('cliente')} />
           <Campo rotulo="Local de entrega" name="local" maxLength={200} autoComplete="off" defaultValue={atual?.local ?? ''} erro={erroDe('local')}
-            ajuda="Exemplo: Rua das Flores, 10, Vila Nova." />
+            placeholder="Rua, número, bairro" />
         </>
       )}
       <Campo rotulo={t.pergunta} name="descricao" maxLength={200} autoComplete="off" defaultValue={atual?.descricao} erro={erroDe('descricao')} ajuda={t.ajuda} />
@@ -117,9 +117,9 @@ export function DetalhesLembrete({ item, aoFechar, avisar }: { item: Lembrete; a
     <Dialogo titulo={item.situacao === 'aberto' ? `Ver ${t.nome}` : t.situacao[item.situacao]} aoFechar={aoFechar}>
       {daVenda && (
         <p className="mb-4 rounded-lg bg-fundo p-3 text-sm">
-          <strong>Esta viagem veio de uma venda.</strong> {item.situacao === 'cancelado'
-            ? 'Para reabrir, abra a venda em “Despesas e vendas” e escolha “Vai ser entregue”. Se a venda foi cancelada, faça outra.'
-            : 'O que você mudar no cliente, no local, na descrição ou no dia também muda na venda. Para cancelar, abra a venda em “Despesas e vendas”.'}
+          <strong>Viagem ligada a uma venda.</strong> {item.situacao === 'cancelado'
+            ? 'Para reabrir, edite a venda.'
+            : 'As mudanças valem também para a venda.'}
           {carga(item) && <span className="mt-1 block">Carga: {carga(item)}</span>}
         </p>
       )}
@@ -136,8 +136,8 @@ export function DetalhesLembrete({ item, aoFechar, avisar }: { item: Lembrete; a
             {confirmando ? (
               <div className="rounded-lg border border-linha p-3">
                 <p className="mb-2">{item.tipo === 'lembrete'
-                  ? 'Cancelar este lembrete? Ele sai da lista, mas continua no histórico.'
-                  : 'Cancelar esta viagem? Ela sai da semana e vai para “Ver concluídas e canceladas”.'}</p>
+                  ? 'Cancelar este lembrete?'
+                  : 'Cancelar esta viagem?'}</p>
                 <div className="flex flex-wrap gap-2">
                   <button className="botao" disabled={enviando} onClick={() => mudar('cancelado')}>Sim, cancelar</button>
                   <button className="botao-claro" onClick={() => setConfirmando(false)}>Não, manter</button>

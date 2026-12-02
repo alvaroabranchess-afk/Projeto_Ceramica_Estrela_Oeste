@@ -56,7 +56,7 @@ function Registros({ dados, aoMudar }: { dados: DadosFuncionario; aoMudar: (t: s
         <Campo rotulo="De" type="date" value={de} onChange={(e) => setDe(e.target.value)} />
         <Campo rotulo="Até" type="date" value={ate} onChange={(e) => setAte(e.target.value)} />
       </div>
-      {!itens.length && <p className="rounded-lg bg-fundo p-3">{dados.movimentos.length ? 'Nada encontrado com esses filtros.' : 'Nenhuma anotação. Adiantamentos, faltas e pagamentos vão aparecer aqui.'}</p>}
+      {!itens.length && <p className="rounded-lg bg-fundo p-3">{dados.movimentos.length ? 'Nada encontrado com esses filtros.' : 'Nenhuma anotação.'}</p>}
       <ul>
         {itens.map((m) => {
           const cancelado = m.situacao === 'cancelado';
@@ -72,7 +72,7 @@ function Registros({ dados, aoMudar }: { dados: DadosFuncionario; aoMudar: (t: s
               </div>
               {cancelado ? <span className="text-sm text-suave">Cancelado</span>
                 : protegido ? <span className="text-sm text-suave">Semana paga</span>
-                  : <Cancelar rotulo="Cancelar" pergunta="Cancelar esta anotação? Ela sai das contas, mas continua no histórico."
+                  : <Cancelar rotulo="Cancelar" pergunta="Cancelar esta anotação?"
                     acao={async () => { await api('POST', `/movimentos/${m.id}/cancelar`); aoMudar('Anotação cancelada'); }} />}
             </li>
           );
@@ -164,8 +164,8 @@ export function AreaFuncionario({ id, aoVoltar, aoMudar }: { id: string; aoVolta
         <div className="rounded-lg bg-fundo p-4">
           <p className="text-suave">{s.paga ? 'Semana paga' : 'Falta pagar'}</p>
           <p className="text-3xl font-bold tabular-nums">{reais(s.falta)}</p>
-          {s.saldoSeguinte > 0 && <p className="mt-1 text-sm">{reais(s.saldoSeguinte)} passam para a semana seguinte, porque a pessoa já recebeu mais do que o valor desta.</p>}
-          {s.valor === 0 && !s.paga && <p className="mt-1 text-sm text-suave">Esta semana não tem valor a receber.</p>}
+          {s.saldoSeguinte > 0 && <p className="mt-1 text-sm">Saldo de {reais(s.saldoSeguinte)} passa para a próxima semana.</p>}
+          {s.valor === 0 && !s.paga && <p className="mt-1 text-sm text-suave">Sem valor nesta semana.</p>}
         </div>
 
         <div className="space-y-3">
@@ -179,7 +179,6 @@ export function AreaFuncionario({ id, aoVoltar, aoMudar }: { id: string; aoVolta
             )}
           </div>
           <Aviso>{fechar.erroGeral([])}</Aviso>
-          {ativo && <p className="text-sm text-suave">O adiantamento entra na semana da data escolhida. Se ela já foi paga, entra na próxima.</p>}
         </div>
 
         <details className="border-y border-linha">

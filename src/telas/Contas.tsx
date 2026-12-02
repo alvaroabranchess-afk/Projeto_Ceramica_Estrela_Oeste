@@ -116,7 +116,7 @@ export function Contas({ avisar, aoAbrirEquipe }: { avisar: (t: string) => void;
               </div>
             )}
           </div>
-          {datasErradas && <div className="mt-3"><Aviso>Escolha as duas datas. A primeira não pode ser depois da segunda.</Aviso></div>}
+          {datasErradas && <div className="mt-3"><Aviso>A data inicial deve ser antes da final.</Aviso></div>}
           {erro && <div className="mt-3"><Aviso>{erro}</Aviso><button className="botao-link" onClick={carregar}>Tentar de novo</button></div>}
         </section>
 
@@ -134,7 +134,6 @@ export function Contas({ avisar, aoAbrirEquipe }: { avisar: (t: string) => void;
               )}
             </div>
             <FormDespesa hoje={hoje} aoSalvar={(d) => salvou('Despesa salva', d.data)} />
-            <p className="mt-3 text-sm text-suave">Os pagamentos e adiantamentos dos funcionários entram sozinhos. Não anote esses valores aqui.</p>
             <label className="mt-5 block font-medium">Mostrar categoria
               <select className="entrada mt-1 font-normal" value={categoria} onChange={(e) => setCategoria(e.target.value)}>
                 <option value="">Todas as categorias</option>
@@ -144,7 +143,7 @@ export function Contas({ avisar, aoAbrirEquipe }: { avisar: (t: string) => void;
             </label>
             {dados && !datasErradas ? (
               <div className="mt-2">
-                {!dados.despesas.length && !dados.funcionarios.length && <p className="my-3 rounded-lg bg-fundo p-3">Nenhuma despesa neste período. Para anotar, escolha a categoria, escreva o valor e salve.</p>}
+                {!dados.despesas.length && !dados.funcionarios.length && <p className="my-3 rounded-lg bg-fundo p-3">Nenhuma despesa neste período.</p>}
                 {CATEGORIAS.filter(([id]) => !categoria || categoria === id).map(([id, nome]) => {
                   const itens = dados.despesas.filter((d) => d.categoria === id);
                   return (
@@ -172,7 +171,7 @@ export function Contas({ avisar, aoAbrirEquipe }: { avisar: (t: string) => void;
             <FormVenda hoje={hoje} aoSalvar={salvouVenda} />
             {dados && !datasErradas ? (
               <div className="mt-5">
-                {!dias.length && <p className="my-3 rounded-lg bg-fundo p-3">Nenhuma venda neste período. Para anotar, preencha os dados da venda e salve.</p>}
+                {!dias.length && <p className="my-3 rounded-lg bg-fundo p-3">Nenhuma venda neste período.</p>}
                 {dias.map((dia) => {
                   const itens = dados.vendas.filter((v) => v.faturamento === dia);
                   return (
@@ -185,15 +184,15 @@ export function Contas({ avisar, aoAbrirEquipe }: { avisar: (t: string) => void;
                 {dados.outras.length > 0 && (
                   <section className="mt-5">
                     <h3 className="font-bold">Vendidas agora, para entregar depois</h3>
-                    <p className="mb-2 text-sm text-suave">Não entram no total deste período. O valor conta na data da entrega.</p>
+                    <p className="mb-2 text-sm text-suave">Contam no total na data da entrega.</p>
                     <ul className="space-y-1">
                       {dados.outras.map((v) => <Item key={v.id} valor={v.valor} cancelado={false} aoAbrir={() => setVenda(v.id)}
                         texto={`Entrega em ${dataCurta(v.faturamento, hoje)}: ${v.cliente}, ${v.local}`} />)}
                     </ul>
                   </section>
                 )}
-                {dados.totalPrazo > 0 && <p className="mt-3 text-sm text-suave">Deste total, {reais(dados.totalPrazo)} são de vendas a prazo.</p>}
-                <p className="mt-3">Total a receber de todas as vendas: <strong className="whitespace-nowrap tabular-nums">{reais(dados.totalReceber)}</strong></p>
+                {dados.totalPrazo > 0 && <p className="mt-3 text-sm text-suave">A prazo: {reais(dados.totalPrazo)}</p>}
+                <p className="mt-3">A receber (todas as vendas): <strong className="whitespace-nowrap tabular-nums">{reais(dados.totalReceber)}</strong></p>
               </div>
             ) : !datasErradas && semDados}
             <button className="botao-claro mt-3 w-full" onClick={() => { setVerPrazo(true); window.scrollTo(0, 0); }}>Ver vendas a prazo</button>

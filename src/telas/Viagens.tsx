@@ -7,7 +7,7 @@ import { useDados } from '../useDados.ts';
 import { useVirada } from '../useHoje.ts';
 import { carga, FormEntregue, FormLembrete, Importante, mudarSituacao, pedirDia } from './DetalhesLembrete.tsx';
 
-const AJUDA = 'As viagens das vendas aparecem aqui sozinhas. Use este formulário só para outras entregas.';
+const AJUDA = 'Viagens de vendas entram sozinhas. Use só para outras entregas.';
 
 interface DadosViagens { hoje: string; viagens: Lembrete[]; anteriores: Lembrete[] }
 
@@ -85,7 +85,7 @@ export function Viagens({ sinal, aoAbrir, avisar }: { sinal: number; aoAbrir: (l
     <section aria-labelledby="t-viagens" className="quadro mt-5 min-w-0 border-t-4 border-t-azul">
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(20rem,1fr)]">
         <div className="min-w-0">
-          <h2 id="t-viagens" className="text-2xl font-bold">Compromissos: viagens da semana</h2>
+          <h2 id="t-viagens" className="text-2xl font-bold">Viagens da semana</h2>
           <div className="mt-3 mb-4 flex flex-wrap items-center justify-between gap-3">
             <div aria-live="polite">
               <p className="font-bold">{nomeDoPeriodo('semana', semana)}</p>
@@ -105,8 +105,8 @@ export function Viagens({ sinal, aoAbrir, avisar }: { sinal: number; aoAbrir: (l
               <ul>{dados.anteriores.map((l) => linha(l, true))}</ul></div>
           )}
           {dados && !abertas.length && <p className="mb-4 rounded-lg bg-fundo p-4">{validas.length
-            ? 'Todas as viagens desta semana foram entregues.'
-            : 'Nenhuma viagem nesta semana. Para anotar, preencha o cliente, o local e o dia em “Nova viagem”.'}</p>}
+            ? 'Todas as viagens da semana foram entregues.'
+            : 'Nenhuma viagem nesta semana.'}</p>}
           {dados && dias.map((dia) => (
             <div key={dia} className="mb-4">
               <h3 className="text-lg font-bold">{diaDaSemana(dia)}{dia === dados.hoje && ' (hoje)'}</h3>

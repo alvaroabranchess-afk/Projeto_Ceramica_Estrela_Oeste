@@ -24,7 +24,7 @@ const nomeDeUsuario = { name: 'usuario', autoComplete: 'username', autoCapitaliz
 function NovaSenha({ erroDe }: { erroDe: (c: string) => string | undefined }) {
   return (
     <>
-      <CampoSenha rotulo="Nova senha" name="senha" autoComplete="new-password" required erro={erroDe('senha')} ajuda="Use pelo menos 4 caracteres. Pode ser uma frase." />
+      <CampoSenha rotulo="Nova senha" name="senha" autoComplete="new-password" required erro={erroDe('senha')} ajuda="Mínimo de 4 caracteres." />
       <CampoSenha rotulo="Digite a senha de novo" name="confirmar" autoComplete="new-password" required erro={erroDe('confirmar')} />
     </>
   );
@@ -34,7 +34,7 @@ export function CodigoRecuperacao({ codigo, aoContinuar }: { codigo: string; aoC
   const [guardei, setGuardei] = useState(false);
   return (
     <div className="space-y-4">
-      <p>Anote este código e guarde fora do celular. Se esquecer a senha, você vai precisar dele. <strong>Ele só aparece agora.</strong></p>
+      <p>Guarde este código para recuperar a senha. <strong>Ele só aparece agora.</strong></p>
       <Copiar texto={codigo} rotulo="Copiar código" />
       <label className="flex min-h-11 items-center gap-3">
         <input type="checkbox" className="size-5 accent-tijolo" checked={guardei} onChange={(e) => setGuardei(e.target.checked)} />
@@ -104,19 +104,18 @@ export function Entrada({ convite, aoEntrar, aoSairDoConvite }: { convite: strin
 
   return (
     <Moldura titulo={primeiro ? 'Cadastrar o primeiro usuário' : ROTULOS[modo][0]}>
-      {primeiro && <p className="mb-4">Ainda não há usuários. Escolha o nome de usuário e a senha do dono.</p>}
-      {segundo && <p className="mb-4">Preencha os dados do novo usuário. Depois, quem já tem acesso precisa confirmar.</p>}
+      {primeiro && <p className="mb-4">Crie o primeiro acesso.</p>}
+      {segundo && <p className="mb-4">O cadastro precisa ser confirmado por quem já tem acesso.</p>}
       <form key={modo} onSubmit={aoEnviar} className="space-y-4" noValidate>
         <Aviso>{erroGeral(['usuario', 'senha', 'confirmar', 'senhaAutorizador'])}</Aviso>
         <Campo rotulo={segundo ? 'Nome do novo usuário' : 'Nome de usuário'} {...nomeDeUsuario} erro={erroDe('usuario')}
-          ajuda={novoAcesso ? 'De 3 a 30 letras, números, pontos ou hífens, sem espaços.' : undefined} />
+          ajuda={novoAcesso ? '3 a 30 caracteres, sem espaços.' : undefined} />
         {modo === 'entrar' && <CampoSenha rotulo="Senha" name="senha" autoComplete="current-password" required erro={erroDe('senha')} />}
         {modo === 'recuperar' && <Campo rotulo="Código de recuperação" name="codigo" autoComplete="off" autoCapitalize="characters" spellCheck={false} required />}
         {modo !== 'entrar' && <NovaSenha erroDe={erroDe} />}
         {segundo && (
           <fieldset className="space-y-4 rounded-lg border border-linha p-4">
             <legend className="px-1 font-bold">Confirmação de quem já tem acesso</legend>
-            <p className="text-sm text-suave">O novo usuário terá controle total do app.</p>
             <Campo rotulo="Usuário de quem já tem acesso" {...nomeDeUsuario} name="autorizador" autoComplete="off" />
             <CampoSenha rotulo="Senha de quem já tem acesso" name="senhaAutorizador" autoComplete="off" required erro={erroDe('senhaAutorizador')} />
           </fieldset>
@@ -135,7 +134,7 @@ export function Entrada({ convite, aoEntrar, aoSairDoConvite }: { convite: strin
             {(cadastro === 'primeiro' || cadastro === 'segundo') && (
               <button className="botao-claro w-full" onClick={() => mudar('cadastrar')}>Cadastrar novo usuário</button>
             )}
-            {cadastro === 'fechado' && <p className="text-sm text-suave">Os dois usuários já foram cadastrados. Para trocar uma pessoa, entre e abra “Minha conta”.</p>}
+            {cadastro === 'fechado' && <p className="text-sm text-suave">Os dois acessos já estão cadastrados.</p>}
             {cadastro === 'link' && <p className="text-sm text-suave">Para criar o primeiro acesso, abra o link de ativação.</p>}
           </div>
         </>

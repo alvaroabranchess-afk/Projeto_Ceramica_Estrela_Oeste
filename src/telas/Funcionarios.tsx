@@ -60,7 +60,7 @@ export function Funcionarios({ avisar }: { avisar: (t: string) => void }) {
               <h2 className="mt-3 text-lg font-bold">Ativos ({dados.ativos.length})</h2>
               {dados.ativos.length
                 ? <ul>{dados.ativos.map((f) => <Pessoa key={f.id} f={f} marcada={mostrado === f.id} aoAbrir={() => abrir(f.id)} />)}</ul>
-                : <p className="mt-2 rounded-lg bg-fundo p-3">Nenhum funcionário ativo. Clique em “Cadastrar funcionário” para começar.</p>}
+                : <p className="mt-2 rounded-lg bg-fundo p-3">Nenhum funcionário ativo.</p>}
               {dados.inativos.length > 0 && (
                 <>
                   <button className="botao-link mt-2" aria-expanded={verInativos} onClick={() => setVerInativos(!verInativos)}>

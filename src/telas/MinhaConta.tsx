@@ -27,11 +27,11 @@ function Avisos({ conta, avisar, recarregar }: { conta: Conta; avisar: (t: strin
   }, []);
 
   const textos: Record<EstadoAvisos, ReactNode> = {
-    ativos: 'Os avisos estão ativos neste aparelho.',
-    desligados: 'Os avisos estão desligados neste aparelho.',
-    negados: 'Os avisos foram bloqueados. Abra as configurações do celular ou do navegador, procure este app ou site, permita as notificações e volte aqui.',
-    'sem-suporte': 'Este navegador não recebe avisos. No Android, use o Chrome atualizado. No iPhone, é preciso ter o iOS 16.4 ou mais recente.',
-    instalar: (<>No iPhone, primeiro abra este site no Safari, toque em <strong>Compartilhar</strong> e em <strong>Adicionar à Tela de Início</strong>. Depois, abra o app pelo novo ícone e ative os avisos aqui. É preciso ter o iOS 16.4 ou mais recente.</>),
+    ativos: 'Avisos ativos neste aparelho.',
+    desligados: 'Avisos desligados neste aparelho.',
+    negados: 'Avisos bloqueados. Libere as notificações nas configurações do aparelho.',
+    'sem-suporte': 'Este navegador não recebe avisos. Use o Chrome (Android) ou iOS 16.4+.',
+    instalar: (<>No Safari, toque em <strong>Compartilhar › Adicionar à Tela de Início</strong> e abra o app pelo ícone.</>),
   };
 
   return (
@@ -135,7 +135,7 @@ export function MinhaConta({ aoFechar, aoSair, avisar }: { aoFechar: () => void;
     senha.enviar(async () => {
       await api('POST', '/conta/senha', dados);
       setTrocandoSenha(false);
-      avisar('Senha trocada. Os outros aparelhos saíram da conta');
+      avisar('Senha trocada');
       await carregar();
     });
   }
@@ -175,13 +175,13 @@ export function MinhaConta({ aoFechar, aoSair, avisar }: { aoFechar: () => void;
               </>
             ) : (
               <>
-                <p>{conta.convitePendente ? 'Há um link que ainda não foi usado. Se você criar outro, o anterior deixa de funcionar.' : 'A segunda pessoa ainda não tem acesso.'}</p>
+                <p>{conta.convitePendente ? 'Há um link não usado. Um novo link cancela o anterior.' : 'A segunda pessoa ainda não tem acesso.'}</p>
                 {acao === null && <button className="botao-claro" onClick={() => setAcao('convidar')}>{conta.convitePendente ? 'Criar outro link' : 'Criar link de acesso'}</button>}
               </>
             )}
             {confirmar('convidar')}{confirmar('bloquear')}{confirmar('liberar')}{confirmar('trocar')}
             {link && !outra && (
-              <div><p className="mb-2">Envie este link só para a segunda pessoa. Ele funciona uma vez e vence em 48 horas.</p><Copiar texto={link} rotulo="Copiar link" /></div>
+              <div><p className="mb-2">Link de uso único, válido por 48 horas.</p><Copiar texto={link} rotulo="Copiar link" /></div>
             )}
           </Parte>
 
@@ -216,7 +216,6 @@ export function MinhaConta({ aoFechar, aoSair, avisar }: { aoFechar: () => void;
 
           <div className="space-y-3 border-t border-linha pt-5">
             <Aviso>{saida.erroGeral([])}</Aviso>
-            <p className="text-sm text-suave">Ao sair, os avisos deste aparelho também são desligados.</p>
             <button className="botao-claro w-full" disabled={saida.enviando}
               onClick={() => saida.enviar(async () => { await api('POST', '/sair'); await esquecerAparelho(); aoSair(); })}>Sair</button>
           </div>

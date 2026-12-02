@@ -127,14 +127,14 @@ export function FormVenda({ hoje, atual, aoSalvar }: { hoje: string; atual?: Ven
         <>
           <Campo rotulo="Data da entrega" type="date" name="entrega" max="2099-12-31" defaultValue={atual?.entrega ?? ''} erro={erroDe('entrega')} />
           <Campo rotulo="Local de entrega" name="local" maxLength={200} autoComplete="off" defaultValue={atual?.local ?? ''} erro={erroDe('local')}
-            ajuda="Exemplo: Rua das Flores, 10, Vila Nova." />
+            placeholder="Rua, número, bairro" />
         </>
       )}
       <Campo rotulo="Descrição (opcional)" name="descricao" maxLength={200} autoComplete="off" defaultValue={atual?.descricao}
-        erro={erroDe('descricao')} ajuda={entregar ? 'Exemplo: 5 mil tijolos. Também aparece na viagem.' : 'Anote outro detalhe da venda.'} />
-      <p className="rounded-lg bg-fundo p-3 text-sm">{entregar
-        ? <>O valor entra no faturamento na <strong>data da entrega</strong>. {atual?.entrega ? 'A viagem muda junto com a venda.' : 'A viagem é criada junto com a venda.'}</>
-        : <>O valor entra no faturamento na <strong>data da venda</strong>. {atual?.entrega ? 'A viagem será cancelada.' : 'Nenhuma viagem é criada.'}</>}</p>
+        erro={erroDe('descricao')} placeholder={entregar ? 'Ex.: 5 mil tijolos' : undefined} />
+      <p className="text-sm text-suave">{entregar
+        ? <>Conta no faturamento na <strong>data da entrega</strong>{atual?.entrega ? '' : ' e cria a viagem'}.</>
+        : <>Conta no faturamento na <strong>data da venda</strong>{atual?.entrega ? ' e cancela a viagem' : ''}.</>}</p>
       <details open={!!(atual?.quantidade || atual?.tipoTijolo || erroDe('quantidade') || erroDe('tipoTijolo')) || undefined}>
         <summary className="min-h-11 cursor-pointer py-2.5 font-medium text-azul-escuro">Quantidade e tipo de tijolo (opcional)</summary>
         <div className="grid gap-4 pt-2 sm:grid-cols-2">

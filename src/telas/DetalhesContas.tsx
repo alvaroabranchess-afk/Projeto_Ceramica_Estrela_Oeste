@@ -39,7 +39,7 @@ export function DetalhesDespesa({ item, hoje, aoFechar, aoMudar }: {
       {item.situacao === 'ativa' ? (
         <div className="space-y-3">
           <FormDespesa hoje={hoje} atual={item} aoSalvar={() => pronto('Mudanças salvas')} />
-          <Cancelar rotulo="Cancelar despesa" pergunta="Cancelar esta despesa? Ela sai das contas, mas continua no histórico."
+          <Cancelar rotulo="Cancelar despesa" pergunta="Cancelar esta despesa?"
             acao={async () => { await api('POST', `/despesas/${item.id}/cancelar`, { versao: item.versao }); pronto('Despesa cancelada'); }} />
         </div>
       ) : (
@@ -108,7 +108,7 @@ export function DetalhesVenda({ id, hoje, aoFechar, aoMudar }: {
                   <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-linha py-2">
                     <span className={`tabular-nums ${r.situacao === 'ativo' ? '' : 'text-suave line-through'}`}>{data(r.data)}: {reais(r.valor)}</span>
                     {r.situacao === 'cancelado' ? <span className="text-sm text-suave">Cancelado</span> : ativa && (
-                      <Cancelar rotulo="Cancelar" pergunta={`Cancelar o recebimento de ${reais(r.valor)}? O valor volta para “Falta receber”.`}
+                      <Cancelar rotulo="Cancelar" pergunta={`Cancelar o recebimento de ${reais(r.valor)}?`}
                         acao={async () => { await api('POST', `/recebimentos/${r.id}/cancelar`); mudou('Recebimento cancelado'); }} />
                     )}
                   </li>
@@ -124,7 +124,7 @@ export function DetalhesVenda({ id, hoje, aoFechar, aoMudar }: {
                   <div className="pt-2"><FormVenda key={v.versao} hoje={hoje} atual={v} aoSalvar={() => mudou('Mudanças salvas')} /></div>
                 </details>
               ) : <FormVenda key={v.versao} hoje={hoje} atual={v} aoSalvar={() => mudou('Mudanças salvas')} />}
-              <Cancelar rotulo="Cancelar venda" pergunta={`Cancelar esta venda? Ela sai das contas, mas continua no histórico.${v.entrega ? ' A viagem dela também será cancelada.' : ''}`}
+              <Cancelar rotulo="Cancelar venda" pergunta={`Cancelar esta venda?${v.entrega ? ' A viagem também será cancelada.' : ''}`}
                 acao={async () => { await api('POST', `/vendas/${v.id}/cancelar`, { versao: v.versao }); aoMudar('Venda cancelada'); aoFechar(); }} />
             </>
           )}

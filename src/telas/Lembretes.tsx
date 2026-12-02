@@ -59,7 +59,7 @@ export function Lembretes({ foco, aoAbrirFoco, avisar }: { foco: string | null; 
           <button className="botao mb-4 w-full lg:hidden" onClick={() => setCriando(true)}><Plus aria-hidden className="size-5" />Novo lembrete</button>
           {(erro || erroAcao) && <div className="mb-4"><Aviso>{erroAcao || erro}</Aviso><button className="botao-link" onClick={() => { setErroAcao(''); carregar(); }}>Atualizar</button></div>}
           {!lista && !erro && <p className="text-suave">Carregando...</p>}
-          {vazio && <p className="rounded-lg bg-fundo p-4">Nenhum lembrete aberto. Para criar o primeiro, preencha “Novo lembrete” e salve.</p>}
+          {vazio && <p className="rounded-lg bg-fundo p-4">Nenhum lembrete aberto.</p>}
           {lista && GRUPOS.map(([g, nome]) => lista.grupos[g].length > 0 && (
             <div key={g} className="mb-5">
               <h2 className={`text-lg font-bold ${g === 'atrasados' ? 'text-tijolo-escuro' : ''}`}>{nome} ({lista.grupos[g].length})</h2>
